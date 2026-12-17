@@ -292,7 +292,7 @@ then
 		echo
 		echo "Welches Aussehen soll Cinnamon bekommen? (Vorschaubilder wurden geoeffnet)"
 		echo " 1) Ubuntu MATE: zwei Leisten. Oben Startmenue, Programmstarter, Infobereich und Uhr;"
-		echo "    unten Fensterliste und Arbeitsflaechen-Umschalter. Maximierte Fenster ohne Titelleiste."
+		echo "    unten Fensterliste und Arbeitsflaechen-Umschalter."
 		echo " 2) Windows:     eine Leiste unten wie die Windows-Taskleiste: links Startmenue,"
 		echo "    daneben die offenen Fenster, rechts Infobereich und Uhr."
 		read -p "Bitte 1 oder 2 eingeben (Standard 1): " layout
@@ -301,8 +301,8 @@ then
 			dconf load /org/cinnamon/ < $config/dconf/cinnamon-stock.conf
 		else
 			dconf load /org/cinnamon/ < $config/dconf/cinnamon-ubuntumate.conf
-			dconf write /org/cinnamon/enabled-extensions "['cinnamon-maximus@fmete']"
 		fi
+		dconf write /org/cinnamon/enabled-extensions "['cinnamon-maximus@fmete']"
 	fi	
 fi
 

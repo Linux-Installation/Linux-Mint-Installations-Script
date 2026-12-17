@@ -484,7 +484,7 @@ if [ "$opt_writeconfigs" = 1 ] && { [ ! -d "$HOME/.config/cinnamon/spices" ] || 
 		--text="Welches Aussehen soll Cinnamon bekommen?\n(Die Vorschaubilder wurden in der Bildanzeige geoeffnet.)" \
 		--column="" --column="Kennung" --column="Aussehen" --column="Was ist anders?" \
 		--hide-column=2 --print-column=2 \
-		TRUE  ubuntumate "Ubuntu MATE" "Zwei Leisten: oben Startmenue, Starter, Infobereich, Uhr; unten Fensterliste und Arbeitsflaechen. Maximierte Fenster ohne Titelleiste." \
+		TRUE  ubuntumate "Ubuntu MATE" "Zwei Leisten: oben Startmenue, Starter, Infobereich, Uhr; unten Fensterliste und Arbeitsflaechen." \
 		FALSE windows    "Windows"     "Eine Leiste unten wie die Windows-Taskleiste: links Startmenue, daneben offene Fenster, rechts Infobereich und Uhr.")
 	[ "$L" = windows ] && opt_layout=windows
 fi
@@ -522,8 +522,8 @@ user_phase() {
 				dconf load /org/cinnamon/ < "$CONFIG/dconf/cinnamon-stock.conf"
 			else
 				dconf load /org/cinnamon/ < "$CONFIG/dconf/cinnamon-ubuntumate.conf"
-				dconf write /org/cinnamon/enabled-extensions "['cinnamon-maximus@fmete']"
 			fi
+			dconf write /org/cinnamon/enabled-extensions "['cinnamon-maximus@fmete']"
 		fi
 	fi
 
