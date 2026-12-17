@@ -171,10 +171,16 @@ if [ "$1" = "--root-phase" ]; then
 				cp -rf "$config/.config/vivaldi" "/home/$i/.config"
 			fi
 
-			# Firefox
-			if [ ! -d "/home/$i/.mozilla" ] || [ "$opt_ow_firefox" = 1 ]; then
-				[ "$opt_ow_firefox" = 1 ] && rm -rf "/home/$i/.mozilla"
-				cp -rf "$config/.mozilla" "/home/$i/"
+			# Firefox: alte Profile in ~/.mozilla, neue (Mint 27) nach XDG in
+			# ~/.config/mozilla. Firefox nimmt ~/.mozilla, wenn vorhanden.
+			ffziel="/home/$i/.mozilla"
+			if [ ! -d "/home/$i/.mozilla" ] && [ -d "/home/$i/.config/mozilla" ]; then
+				ffziel="/home/$i/.config/mozilla"
+			fi
+			if [ ! -d "$ffziel" ] || [ "$opt_ow_firefox" = 1 ]; then
+				[ "$opt_ow_firefox" = 1 ] && rm -rf "$ffziel"
+				mkdir -p "$ffziel"
+				cp -rf "$config/.mozilla/." "$ffziel/"
 			fi
 
 			# Cinnamon-Applet/-Extension (Download)
@@ -511,7 +517,11 @@ opt_ow_gajim=0; opt_ow_nemo=0; opt_ow_cinnamon=0
 if [ "$opt_writeconfigs" = 1 ]; then
 	# Nur vorhandene (bzw. bei Cinnamon: veraenderte) Konfigurationen anbieten
 	OWLIST=()
-	[ -e "$HOME/.mozilla" ]                    && OWLIST+=(FALSE ow_firefox  "Firefox (~/.mozilla)")
+	if [ -e "$HOME/.mozilla" ]; then
+		OWLIST+=(FALSE ow_firefox "Firefox (~/.mozilla)")
+	elif [ -e "$HOME/.config/mozilla" ]; then
+		OWLIST+=(FALSE ow_firefox "Firefox (~/.config/mozilla)")
+	fi
 	[ -e "$HOME/.config/google-chrome" ]       && OWLIST+=(FALSE ow_chrome   "Google Chrome (~/.config/google-chrome)")
 	[ -e "$HOME/.config/vivaldi" ]             && OWLIST+=(FALSE ow_vivaldi  "Vivaldi (~/.config/vivaldi)")
 	[ -e "$HOME/.config/gajim" ]               && OWLIST+=(FALSE ow_gajim    "Gajim (~/.config/gajim)")

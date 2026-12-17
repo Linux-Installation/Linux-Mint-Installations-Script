@@ -248,24 +248,30 @@ then
 		sudo cp -rf $config/.config/vivaldi /home/$i/.config								 
 	fi	
 	
-	#firefox
-	declare dir=/home/$i/.mozilla
-	if [ -d $dir ] 
+	#firefox: aeltere Profile liegen in ~/.mozilla, neue Firefox-Versionen (Mint 27)
+	#legen sie nach XDG in ~/.config/mozilla an. Firefox nimmt ~/.mozilla, wenn vorhanden.
+	ffziel=/home/$i/.mozilla
+	if [ ! -d /home/$i/.mozilla ] && [ -d /home/$i/.config/mozilla ]
 	then
-		read -p "Das Verzeichnis Firefox existiert schon, soll es überschrieben werden? Dann drücke j!"
+		ffziel=/home/$i/.config/mozilla
+	fi
+	overwriteFirefox=false
+	if [ -d $ffziel ]
+	then
+		read -p "Das Firefox-Profil ($ffziel) existiert schon, soll es überschrieben werden? Dann drücke j!"
 		echo    # (optional) move to a new line
 		if [[ ! $REPLY =~ ^[Jj]$ ]]
 		then
 			echo "kopiere Firefox nicht"
 		else
 		    overwriteFirefox=true
-		    sudo rm -rf /home/$i/.mozilla
+		    sudo rm -rf $ffziel
 		fi
 	fi
-	if [ ! -d $dir ] || [ "$overwriteFirefox" == true ]
+	if [ ! -d $ffziel ] || [ "$overwriteFirefox" == true ]
 	then
-	    #echo $dir
-		sudo cp -rf $config/.mozilla /home/$i/
+		sudo mkdir -p $ffziel
+		sudo cp -rf $config/.mozilla/. $ffziel/
 	fi
 	#autostart
 	#sudo mkdir -p /home/$i/.config/autostart/
