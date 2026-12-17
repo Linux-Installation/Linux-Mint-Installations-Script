@@ -376,6 +376,28 @@ fi
 # ============================  GUI-PHASE (User)  ==========================
 ###############################################################################
 
+# Prueft, ob ~/.config/cinnamon/spices noch dem Auslieferungszustand entspricht:
+# fehlt das Verzeichnis oder hat in allen Applet-Einstellungen jeder Wert
+# ("value") noch seinen Standard ("default"), gilt es als unveraendert.
+spices_unveraendert() {
+	[ -d "$1" ] || return 0
+	python3 - "$1" <<'PYEOF'
+import json, pathlib, sys
+for f in pathlib.Path(sys.argv[1]).rglob("*.json"):
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        sys.exit(1)
+    if not isinstance(data, dict):
+        continue
+    for entry in data.values():
+        if isinstance(entry, dict) and "value" in entry and "default" in entry \
+                and entry["value"] != entry["default"]:
+            sys.exit(1)
+sys.exit(0)
+PYEOF
+}
+
 # --- Vorbedingungen ---------------------------------------------------------
 if [ -z "$DISPLAY" ] && [ -z "$WAYLAND_DISPLAY" ]; then
 	echo "Dieses Skript benoetigt eine grafische Sitzung (kein DISPLAY gefunden)." >&2
@@ -503,7 +525,7 @@ fi
 # --- Choices-Datei schreiben ------------------------------------------------
 # --- Aussehen (nur wenn die Cinnamon-Konfiguration geschrieben wird) ---------
 opt_layout=ubuntumate
-if [ "$opt_writeconfigs" = 1 ] && { [ ! -d "$HOME/.config/cinnamon/spices" ] || [ "$opt_ow_cinnamon" = 1 ]; }; then
+if [ "$opt_writeconfigs" = 1 ] && { spices_unveraendert "$HOME/.config/cinnamon/spices" || [ "$opt_ow_cinnamon" = 1 ]; }; then
 	for bild in "$CONFIG/layout/ubuntumate.png" "$CONFIG/layout/windows.png"; do
 		[ -f "$bild" ] && xdg-open "$bild" >/dev/null 2>&1 &
 	done
@@ -542,8 +564,8 @@ user_phase() {
 	echo "# Uebernehme Cinnamon-/Nemo-Einstellungen ..."
 	if [ "$opt_writeconfigs" = 1 ]; then
 		spicesdir="$HOME/.config/cinnamon/spices"
-		if [ ! -d "$spicesdir" ] || [ "$opt_ow_cinnamon" = 1 ]; then
-			[ "$opt_ow_cinnamon" = 1 ] && rm -rf "$spicesdir"
+		if spices_unveraendert "$spicesdir" || [ "$opt_ow_cinnamon" = 1 ]; then
+			rm -rf "$spicesdir"
 			mkdir -p "$spicesdir"
 			cp -rf "$CONFIG"/.config/cinnamon/spices/* "$spicesdir/" 2>/dev/null
 			if [ "$opt_layout" = windows ]; then

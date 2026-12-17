@@ -4,6 +4,28 @@
 LOG="$HOME/mint27-installation-$(date +%Y-%m-%d_%H-%M-%S).txt"
 exec > >(tee >(sed -u -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r/\n/g' >> "$LOG")) 2>&1
 echo "Terminalausgabe wird gespeichert in: $LOG"
+
+# Prueft, ob ~/.config/cinnamon/spices noch dem Auslieferungszustand entspricht:
+# fehlt das Verzeichnis oder hat in allen Applet-Einstellungen jeder Wert
+# ("value") noch seinen Standard ("default"), gilt es als unveraendert.
+spices_unveraendert() {
+	[ -d "$1" ] || return 0
+	python3 - "$1" <<'PYEOF'
+import json, pathlib, sys
+for f in pathlib.Path(sys.argv[1]).rglob("*.json"):
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        sys.exit(1)
+    if not isinstance(data, dict):
+        continue
+    for entry in data.values():
+        if isinstance(entry, dict) and "value" in entry and "default" in entry \
+                and entry["value"] != entry["default"]:
+            sys.exit(1)
+sys.exit(0)
+PYEOF
+}
 #(awk '{ print $2 }' /var/log/installer/media-info )
 rep=""
 # Codenamen aus /etc/os-release (Mint 27: adrien / Ubuntu 26.04: resolute)
@@ -267,8 +289,10 @@ then
 	done
 	#cinnamon config
     declare dir=~/.config/cinnamon/spices
-	if find ~/.config/ -name cinnamon -mtime +0 
+	if spices_unveraendert $dir
 	then
+		spicesFrisch=true
+	else
 		read -p "Das Verzeichnis .config/cinnamon/spices existiert schon, soll es überschrieben werden? Dann drücke j!"
 	#	echo    # (optional) move to a new line
 		if [[ ! $REPLY =~ ^[Jj]$ ]]
@@ -279,9 +303,10 @@ then
 		    rm -rf $dir
 		fi
 	fi
-	if find ~/.config/ -name cinnamon -mtime +0 || [ "$overwriteCinnamon" == true ]
+	if [ "$spicesFrisch" == true ] || [ "$overwriteCinnamon" == true ]
 	then
 		#echo $dir
+		rm -rf $dir
 		mkdir -p $dir
 		cp -rf $config/.config/cinnamon/spices/* ~/.config/cinnamon/spices/
 		# Aussehen waehlen: Vorschaubilder oeffnen und nachfragen
