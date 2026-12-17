@@ -301,6 +301,32 @@ if [ "$1" = "--root-phase" ]; then
 	echo "# Aktiviere automatische Updates ..."
 	if grep -q "Linux Mint" /etc/issue; then
 		mintupdate-automation upgrade enable
+		# Automatische Bereinigung: mintupdate-automation kennt "autoremove" unter Mint 27 nicht mehr
+		tee /etc/systemd/system/apt-autoremove.service >/dev/null <<'EOF'
+[Unit]
+Description=Nicht mehr benoetigte Pakete entfernen (Kernel bereinigt Mint selbst)
+After=network-online.target mintupdate-automation-upgrade.service
+
+[Service]
+Type=oneshot
+CPUQuota=50%
+IOWeight=20
+ExecStart=/usr/bin/apt-get autoremove --purge -y
+EOF
+		tee /etc/systemd/system/apt-autoremove.timer >/dev/null <<'EOF'
+[Unit]
+Description=Woechentliche Paketbereinigung
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+		systemctl daemon-reload
+		systemctl enable --now apt-autoremove.timer
 	else
 		dpkg-reconfigure -plow unattended-upgrades
 		cp -f "$config/50unattended-upgrades" /etc/apt/apt.conf.d/50unattended-upgrades

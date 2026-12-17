@@ -507,6 +507,32 @@ sudo nala install --fix-broken -y
 if grep "Linux Mint" /etc/issue
 then 
 	sudo mintupdate-automation upgrade enable
+	# Automatische Bereinigung: mintupdate-automation kennt "autoremove" unter Mint 27 nicht mehr
+	sudo tee /etc/systemd/system/apt-autoremove.service >/dev/null <<'EOF'
+[Unit]
+Description=Nicht mehr benoetigte Pakete entfernen (Kernel bereinigt Mint selbst)
+After=network-online.target mintupdate-automation-upgrade.service
+
+[Service]
+Type=oneshot
+CPUQuota=50%
+IOWeight=20
+ExecStart=/usr/bin/apt-get autoremove --purge -y
+EOF
+	sudo tee /etc/systemd/system/apt-autoremove.timer >/dev/null <<'EOF'
+[Unit]
+Description=Woechentliche Paketbereinigung
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+	sudo systemctl daemon-reload
+	sudo systemctl enable --now apt-autoremove.timer
 	#flatpack and cinnamon-spices autoupdates and Hiding linuxmint updates when not necessary
 	dconf load /com/linuxmint/updates/ < $config/dconf/linuxmint-updates.conf
 else
