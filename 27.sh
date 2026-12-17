@@ -525,6 +525,9 @@ done
 
 sudo nala full-upgrade -y
 echo $paketerec > paketerec.log
+# Microsoft-Schriften (ubuntu-restricted-extras): Lizenz vorab akzeptieren,
+# sonst scheitert ttf-mscorefonts-installer ohne Rueckfrage
+echo "ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true" | sudo debconf-set-selections
 sudo nala install -y --no-install-recommends $paketerec
 echo $pakete > pakete.log
 sudo nala install -y $pakete

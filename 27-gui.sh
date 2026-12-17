@@ -293,6 +293,9 @@ if [ "$1" = "--root-phase" ]; then
 	step "# Fuehre System-Upgrade durch ..."
 	nala full-upgrade -y
 	step "# Installiere empfohlene Basis-Pakete ..."
+	# Microsoft-Schriften (ubuntu-restricted-extras): Lizenz vorab akzeptieren,
+	# sonst scheitert ttf-mscorefonts-installer ohne Rueckfrage
+	echo "ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true" | debconf-set-selections
 	nala install -y --no-install-recommends $paketerec
 	step "# Installiere ausgewaehlte Pakete (das kann dauern) ..."
 	nala install -y $pakete
