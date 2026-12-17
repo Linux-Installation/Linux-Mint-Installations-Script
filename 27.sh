@@ -531,6 +531,14 @@ echo "ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select t
 sudo nala install -y --no-install-recommends $paketerec
 echo $pakete > pakete.log
 sudo nala install -y $pakete
+# RustDesk-Dienst nicht dauerhaft laufen lassen, nur bei bewusstem Start.
+# mask statt disable: das Paket aktiviert den Dienst bei Updates sonst wieder.
+if [ -e /usr/lib/systemd/system/rustdesk.service ]
+then
+	sudo systemctl disable --now rustdesk.service
+	sudo systemctl mask rustdesk.service
+	sudo pkill -f '/usr/share/rustdesk/rustdesk --(server|tray)' 2>/dev/null
+fi
 
 #Add Remotely, hide Dayon Assistant 
 sudo cp $config/usr/share/applications/* /usr/share/applications/

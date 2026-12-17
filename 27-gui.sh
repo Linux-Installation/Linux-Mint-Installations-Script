@@ -299,6 +299,14 @@ if [ "$1" = "--root-phase" ]; then
 	nala install -y --no-install-recommends $paketerec
 	step "# Installiere ausgewaehlte Pakete (das kann dauern) ..."
 	nala install -y $pakete
+	# RustDesk-Dienst nicht dauerhaft laufen lassen, nur bei bewusstem Start.
+	# mask statt disable: das Paket aktiviert den Dienst bei Updates sonst wieder.
+	if [ -e /usr/lib/systemd/system/rustdesk.service ]
+	then
+		systemctl disable --now rustdesk.service
+		systemctl mask rustdesk.service
+		pkill -f '/usr/share/rustdesk/rustdesk --(server|tray)' 2>/dev/null
+	fi
 
 	# --- Applikations-/Icon-/Bin-Dateien -----------------------------------
 	step "# Kopiere Anwendungsdateien ..."
