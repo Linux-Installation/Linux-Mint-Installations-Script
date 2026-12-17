@@ -227,13 +227,13 @@ if [ "$1" = "--root-phase" ]; then
 	# RustDesk aus ppa:jokergermany/ppa, OBS home:JokerGermany als Backup
 	add-apt-repository -y ppa:jokergermany/ppa
 	OBS="https://download.opensuse.org/repositories/home:/JokerGermany/xUbuntu_${UBUNTU_VERSION}"
-	if curl -fsI "$OBS/Release" >/dev/null 2>&1; then
+	if curl -fsSL --retry 3 --retry-all-errors --connect-timeout 15 -o /dev/null "$OBS/Release"; then
 		curl -fsSL "$OBS/Release.key" | gpg --dearmor | tee /usr/share/keyrings/jokergermany-obs.gpg >/dev/null
 		echo "deb [signed-by=/usr/share/keyrings/jokergermany-obs.gpg] $OBS/ /" | tee /etc/apt/sources.list.d/jokergermany-obs.list
 		# Bei gleicher Version das PPA bevorzugen
 		printf 'Package: *\nPin: release o=LP-PPA-jokergermany\nPin-Priority: 600\n' | tee /etc/apt/preferences.d/jokergermany-ppa >/dev/null
 	else
-		echo "OBS-Repo $OBS nicht erreichbar - nur PPA wird genutzt."
+		echo "OBS-Repo $OBS nicht erreichbar (curl Exit $?) - nur PPA wird genutzt."
 	fi
 	pakete="$pakete rustdesk"
 
