@@ -19,6 +19,16 @@ set -o pipefail
 
 SELF="$(readlink -f "$0")"
 
+# Fortschritts-Marker ausgeben; bricht ab, wenn der Benutzer im
+# Ausgabefenster "Abbrechen" bestaetigt hat (Flag-Datei $ABORTFLAG).
+step() {
+	if [ -n "$ABORTFLAG" ] && [ -e "$ABORTFLAG" ]; then
+		echo "==> ABGEBROCHEN auf Wunsch des Benutzers."
+		exit 130
+	fi
+	echo "$1"
+}
+
 # ---------------------------------------------------------------------------
 # ============================  ROOT-PHASE  =================================
 #  Wird per pkexec als root gestartet. Liest alle Entscheidungen aus der
@@ -50,7 +60,7 @@ if [ "$1" = "--root-phase" ]; then
 	rep=""
 
 	# --- Fastly-Repository ---------------------------------------------------
-	echo "# Richte Paketquellen (Mirrors) ein ..."
+	step "# Richte Paketquellen (Mirrors) ein ..."
 	SRC=/etc/apt/sources.list.d/official-package-repositories.sources
 	MINTM="https://ftp-stud.hs-esslingen.de/pub/Mirrors/packages.linuxmint.com http://ftp.rz.uni-frankfurt.de/pub/mirrors/linux-mint/packages"
 	UBUM="http://ftp.uni-mainz.de/ubuntu http://ftp-stud.hs-esslingen.de/ubuntu http://ftp.rrzn.uni-hannover.de/pub/mirror/linux/ubuntu"
@@ -67,7 +77,7 @@ if [ "$1" = "--root-phase" ]; then
 		echo "$SRC nicht gefunden - Mirrors werden nicht eingetragen."
 	fi
 
-	echo "# Aktualisiere Paketlisten und installiere nala ..."
+	step "# Aktualisiere Paketlisten und installiere nala ..."
 	apt-get update
 	apt-get -y install nala
 	nala full-upgrade -y
@@ -78,7 +88,7 @@ if [ "$1" = "--root-phase" ]; then
 	fi
 
 	# --- Thunderbird / Evolution -------------------------------------------
-	echo "# Konfiguriere Mail-Client ..."
+	step "# Konfiguriere Mail-Client ..."
 	if [ "$opt_thunderbird" != 1 ]; then
 		pakete="$pakete evolution"
 		remove="$remove thunderbird*"
@@ -98,7 +108,7 @@ if [ "$1" = "--root-phase" ]; then
 	#  "j" fuehrte zum NICHT-Schreiben. Hier bedeutet die Checkbox das,
 	#  was ihr Text sagt: angehakt = Konfigs schreiben.)
 	if [ "$opt_writeconfigs" = 1 ]; then
-		echo "# Schreibe Standard-Konfigurationen in die Home-Verzeichnisse ..."
+		step "# Schreibe Standard-Konfigurationen in die Home-Verzeichnisse ..."
 		for i in $(ls /home); do
 			[ "$i" = "lost+found" ] && continue
 
@@ -192,14 +202,14 @@ if [ "$1" = "--root-phase" ]; then
 
 	# --- Gaming AMD/Intel (Mesa) -------------------------------------------
 	if [ "$opt_gaming" = 1 ]; then
-		echo "# Fuege Mesa-PPA (kisak) hinzu ..."
+		step "# Fuege Mesa-PPA (kisak) hinzu ..."
 		add-apt-repository -y ppa:kisak/kisak-mesa
 		pakete="$pakete mesa-vulkan-drivers mesa-vulkan-drivers:i386"
 	fi
 
 	# --- Vivaldi ------------------------------------------------------------
 	if [ "$opt_vivaldi" = 1 ]; then
-		echo "# Richte Vivaldi-Repository ein ..."
+		step "# Richte Vivaldi-Repository ein ..."
 		wget -qO- https://repo.vivaldi.com/archive/linux_signing_key.pub | gpg --dearmor | dd of=/usr/share/keyrings/vivaldi-browser.gpg
 		echo "deb [signed-by=/usr/share/keyrings/vivaldi-browser.gpg arch=$(dpkg --print-architecture)] https://repo.vivaldi.com/archive/deb/ stable main" | dd of=/etc/apt/sources.list.d/vivaldi-archive.list
 		pakete="$pakete vivaldi-stable"
@@ -219,11 +229,11 @@ if [ "$1" = "--root-phase" ]; then
 	fi
 
 	# --- Flathub ------------------------------------------------------------
-	echo "# Richte Flathub ein ..."
+	step "# Richte Flathub ein ..."
 	flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 
 	# --- RustDesk -----------------------------------------------------------
-	echo "# Richte RustDesk-Paketquellen ein ..."
+	step "# Richte RustDesk-Paketquellen ein ..."
 	# RustDesk aus ppa:jokergermany/ppa, OBS home:JokerGermany als Backup
 	add-apt-repository -y ppa:jokergermany/ppa
 	OBS="https://download.opensuse.org/repositories/home:/JokerGermany/xUbuntu_${UBUNTU_VERSION}"
@@ -239,13 +249,13 @@ if [ "$1" = "--root-phase" ]; then
 
 	# --- Roger Router (Fritz!Box) ------------------------------------------
 	if [ "$opt_roger" = 1 ]; then
-		echo "# Installiere Roger Router ..."
+		step "# Installiere Roger Router ..."
 		flatpak -y install flathub org.tabos.roger
 	fi
 
 	# --- Laptop / TLP -------------------------------------------------------
 	if [ "$opt_laptop" = 1 ]; then
-		echo "# Installiere TLP / TLPUI ..."
+		step "# Installiere TLP / TLPUI ..."
 		# TLP kollidiert mit power-profiles-daemon (Mint-Standard); vorher entfernen,
 		# sonst bricht nala die gesamte Paketliste ab. Ohne Laptop bleibt power-profiles-daemon.
 		apt-get purge -y power-profiles-daemon
@@ -258,11 +268,11 @@ if [ "$1" = "--root-phase" ]; then
 	pakete="$pakete synaptic krita krita-l10n ubuntu-restricted-extras pidgin nfs-common language-pack-kde-de libdvd-pkg smartmontools unoconv mediathekview python3-axolotl python3-gnupg language-pack-de fonts-symbola vlc libxvidcore4 libfaac0t64 gnupg2 lutris dayon kate konsole element-desktop qpwgraph kasts meld pavucontrol"
 	remove="$remove casper"
 
-	echo "# Entferne nicht benoetigte Pakete ..."
+	step "# Entferne nicht benoetigte Pakete ..."
 	nala purge -y $remove
 
 	# --- Fremd-Repositories -------------------------------------------------
-	echo "# Richte Element- und Dayon-Repositories ein ..."
+	step "# Richte Element- und Dayon-Repositories ein ..."
 	cd /root/ || cd /
 	nala install -y wget apt-transport-https
 	wget -O /usr/share/keyrings/element-io-archive-keyring.gpg https://packages.element.io/debian/element-io-archive-keyring.gpg
@@ -274,22 +284,22 @@ if [ "$1" = "--root-phase" ]; then
 		add-apt-repository -y "$i"
 	done
 
-	echo "# Fuehre System-Upgrade durch ..."
+	step "# Fuehre System-Upgrade durch ..."
 	nala full-upgrade -y
-	echo "# Installiere empfohlene Basis-Pakete ..."
+	step "# Installiere empfohlene Basis-Pakete ..."
 	nala install -y --no-install-recommends $paketerec
-	echo "# Installiere ausgewaehlte Pakete (das kann dauern) ..."
+	step "# Installiere ausgewaehlte Pakete (das kann dauern) ..."
 	nala install -y $pakete
 
 	# --- Applikations-/Icon-/Bin-Dateien -----------------------------------
-	echo "# Kopiere Anwendungsdateien ..."
+	step "# Kopiere Anwendungsdateien ..."
 	cp "$config"/usr/share/applications/* /usr/share/applications/ 2>/dev/null
 	cp "$config"/usr/share/icons/* /usr/share/icons/ 2>/dev/null
 	cp "$config"/usr/local/bin/* /usr/local/bin/ 2>/dev/null
 
 	update-alternatives --set x-terminal-emulator /usr/bin/konsole 2>/dev/null
 
-	echo "# Konfiguriere libdvd-pkg ..."
+	step "# Konfiguriere libdvd-pkg ..."
 	dpkg-reconfigure libdvd-pkg
 
 	if [ -n "$service" ]; then
@@ -298,7 +308,7 @@ if [ "$1" = "--root-phase" ]; then
 	nala install --fix-broken -y
 
 	# --- Auto-Update --------------------------------------------------------
-	echo "# Aktiviere automatische Updates ..."
+	step "# Aktiviere automatische Updates ..."
 	if grep -q "Linux Mint" /etc/issue; then
 		mintupdate-automation upgrade enable
 		# Automatische Bereinigung: mintupdate-automation kennt "autoremove" unter Mint 27 nicht mehr
@@ -363,12 +373,12 @@ EOF
 
 	# --- Hardware-Probe -----------------------------------------------------
 	if [ "$opt_hwprobe" = 1 ]; then
-		echo "# Fuehre anonyme Hardware-Probe durch ..."
+		step "# Fuehre anonyme Hardware-Probe durch ..."
 		hw-probe -all -upload
 	fi
 	nala purge -y hw-probe
 
-	echo "# Root-Phase abgeschlossen."
+	step "# Root-Phase abgeschlossen."
 	exit 0
 fi
 
@@ -515,15 +525,14 @@ if [ "$opt_writeconfigs" = 1 ]; then
 			--column="Ueberschreiben" --column="Kennung" --column="Beschreibung" \
 			--hide-column=2 --print-column=2 --separator="|" \
 			"${OWLIST[@]}")
-		# Cancel hier -> mit Standard (nichts ueberschreiben) fortfahren
-		if [ $? -eq 0 ]; then
-			has "$OW" ow_firefox  && opt_ow_firefox=1
-			has "$OW" ow_chrome   && opt_ow_chrome=1
-			has "$OW" ow_vivaldi  && opt_ow_vivaldi=1
-			has "$OW" ow_gajim    && opt_ow_gajim=1
-			has "$OW" ow_nemo     && opt_ow_nemo=1
-			has "$OW" ow_cinnamon && opt_ow_cinnamon=1
-		fi
+		# Abbrechen -> Skript beenden (noch nichts veraendert)
+		[ $? -ne 0 ] && exit 0
+		has "$OW" ow_firefox  && opt_ow_firefox=1
+		has "$OW" ow_chrome   && opt_ow_chrome=1
+		has "$OW" ow_vivaldi  && opt_ow_vivaldi=1
+		has "$OW" ow_gajim    && opt_ow_gajim=1
+		has "$OW" ow_nemo     && opt_ow_nemo=1
+		has "$OW" ow_cinnamon && opt_ow_cinnamon=1
 	fi
 fi
 
@@ -541,6 +550,7 @@ if [ "$opt_writeconfigs" = 1 ] && { spices_unveraendert "$HOME/.config/cinnamon/
 		--hide-column=2 --print-column=2 \
 		TRUE  ubuntumate "Ubuntu MATE" "Zwei Leisten: oben Startmenue, Starter, Infobereich, Uhr; unten Fensterliste und Arbeitsflaechen." \
 		FALSE windows    "Windows"     "Eine Leiste unten wie die Windows-Taskleiste: links Startmenue, daneben offene Fenster, rechts Infobereich und Uhr.")
+	[ $? -ne 0 ] && exit 0
 	[ "$L" = windows ] && opt_layout=windows
 fi
 
@@ -560,13 +570,15 @@ LOG="$HOME/mint27-installation-$(date +%Y-%m-%d_%H-%M-%S).txt"
 } > "$CHOICES"
 
 RCFILE="$(mktemp --tmpdir mint-setup-rc.XXXXXX)"
-trap 'rm -f "$CHOICES" "$RCFILE"' EXIT
+ABORTFLAG="$(mktemp -u --tmpdir mint-setup-abort.XXXXXX)"
+echo "ABORTFLAG=$(printf '%q' "$ABORTFLAG")" >> "$CHOICES"
+trap 'rm -f "$CHOICES" "$RCFILE" "$ABORTFLAG"' EXIT
 
 # ---------------------------------------------------------------------------
 # Benutzer-Phase: dconf/Konfiguration in der aktuellen User-Sitzung
 # ---------------------------------------------------------------------------
 user_phase() {
-	echo "# Uebernehme Cinnamon-/Nemo-Einstellungen ..."
+	step "# Uebernehme Cinnamon-/Nemo-Einstellungen ..."
 	if [ "$opt_writeconfigs" = 1 ]; then
 		spicesdir="$HOME/.config/cinnamon/spices"
 		if spices_unveraendert "$spicesdir" || [ "$opt_ow_cinnamon" = 1 ]; then
@@ -582,7 +594,7 @@ user_phase() {
 		fi
 	fi
 
-	echo "# Setze Terminal, Theme, Tastenkuerzel ..."
+	step "# Setze Terminal, Theme, Tastenkuerzel ..."
 	dconf write /org/cinnamon/desktop/applications/terminal/exec "'konsole'"
 	dconf load /org/cinnamon/desktop/peripherals/touchpad/ < "$CONFIG/dconf/touchpad.conf"
 	dconf load /org/nemo/desktop/                          < "$CONFIG/dconf/desktop.conf"
@@ -594,7 +606,7 @@ user_phase() {
 	if grep -q "Linux Mint" /etc/issue; then
 		dconf load /com/linuxmint/updates/ < "$CONFIG/dconf/linuxmint-updates.conf"
 	fi
-	echo "# Benutzer-Einstellungen abgeschlossen."
+	step "# Benutzer-Einstellungen abgeschlossen."
 }
 
 # ---------------------------------------------------------------------------
@@ -602,8 +614,9 @@ user_phase() {
 #  - sed entfernt ANSI-Farbcodes und wandelt \r (Fortschrittsbalken) in
 #    Zeilenumbrueche, damit die Ausgabe in zenity lesbar bleibt
 #  - "# Text"-Marker werden als "==> Text" hervorgehoben
-#  - tee -p: schliesst man das Fenster vorzeitig, laeuft die Installation
-#    trotzdem weiter und schreibt ins Log (kein SIGPIPE-Abbruch)
+#  - die Installation laeuft im Hintergrund und schreibt ins Log; das Fenster
+#    zeigt das Log. Schliessen/Abbrechen waehrend des Laufs fragt nach und
+#    stoppt die Installation auf Wunsch nach dem aktuellen Schritt
 # ---------------------------------------------------------------------------
 {
 	echo "==> Warte auf Administrator-Passwort (pkexec) ..."
@@ -611,24 +624,49 @@ user_phase() {
 	rc=$?
 	echo "$rc" > "$RCFILE"
 	if [ "$rc" -eq 0 ]; then
-		user_phase 2>&1
+		( user_phase ) 2>&1
+		urc=$?
+		[ "$urc" -ne 0 ] && echo "$urc" > "$RCFILE"
 		echo
 		echo "==> FERTIG. Dieses Fenster kann mit OK geschlossen werden."
 	else
 		echo
-		echo "==> FEHLER: Root-Phase endete mit Code $rc. Siehe Ausgabe oben."
+		echo "==> Root-Phase endete mit Code $rc. Siehe Ausgabe oben."
 	fi
-} | sed -u -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r/\n/g' -e 's/^# /==> /' \
-  | tee -p "$LOG" \
-  | zenity --text-info --auto-scroll \
-	--title="Installation laeuft – Terminalausgabe" \
-	--width=900 --height=600 \
-	--font="Monospace 9"
+} 2>&1 | sed -u -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r/\n/g' -e 's/^# /==> /' > "$LOG" &
+WORKPID=$!
+
+# Ausgabefenster; wird es geschlossen, solange die Installation laeuft,
+# fragt das Skript nach und oeffnet es sonst erneut.
+while :; do
+	tail -n +1 -f --pid="$WORKPID" "$LOG" 2>/dev/null \
+	  | zenity --text-info --auto-scroll \
+		--title="Installation laeuft – Terminalausgabe" \
+		--width=900 --height=600 \
+		--font="Monospace 9"
+	kill -0 "$WORKPID" 2>/dev/null || break
+	if zenity --question --width=480 --title="Installation abbrechen?" \
+		--ok-label="Abbrechen" --cancel-label="Weiter anzeigen" \
+		--text="Die Installation laeuft noch.\n\nBei Abbruch stoppt sie nach dem aktuellen Schritt. Ein gerade laufender Paketvorgang wird noch zu Ende gefuehrt, damit das System nicht halb installiert zurueckbleibt."; then
+		touch "$ABORTFLAG"
+	fi
+done
+wait "$WORKPID"
 
 RC="$(cat "$RCFILE" 2>/dev/null)"
 RC="${RC:-1}"
 
 # --- Abschluss --------------------------------------------------------------
+if [ "$RC" -eq 126 ]; then
+	zenity --warning --width=420 --title="Abgebrochen" \
+		--text="Die Passwortabfrage wurde abgebrochen.\nEs wurde nichts veraendert."
+	exit 0
+fi
+if [ "$RC" -eq 130 ]; then
+	zenity --warning --width=480 --title="Abgebrochen" \
+		--text="Die Installation wurde auf Wunsch abgebrochen.\n\nBereits erledigte Schritte bleiben bestehen. Das Log liegt unter:\n$LOG"
+	exit 130
+fi
 if [ "$RC" -ne 0 ]; then
 	zenity --error --width=520 \
 		--title="Fehler waehrend der Installation" \
