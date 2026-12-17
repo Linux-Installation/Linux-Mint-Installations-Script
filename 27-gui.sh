@@ -499,26 +499,31 @@ opt_ow_firefox=0; opt_ow_chrome=0; opt_ow_vivaldi=0
 opt_ow_gajim=0; opt_ow_nemo=0; opt_ow_cinnamon=0
 
 if [ "$opt_writeconfigs" = 1 ]; then
-	OW=$(zenity --list --checklist \
-		--title="Vorhandene Konfigurationen ueberschreiben?" \
-		--width=600 --height=420 \
-		--text="Falls diese Konfigurationen bereits existieren:\nWelche duerfen ueberschrieben werden?\n(Nicht angehakt = vorhandene bleiben erhalten)" \
-		--column="Ueberschreiben" --column="Kennung" --column="Beschreibung" \
-		--hide-column=2 --print-column=2 --separator="|" \
-		FALSE ow_firefox   "Firefox (~/.mozilla)" \
-		FALSE ow_chrome    "Google Chrome (~/.config/google-chrome)" \
-		FALSE ow_vivaldi   "Vivaldi (~/.config/vivaldi)" \
-		FALSE ow_gajim     "Gajim (~/.config/gajim)" \
-		FALSE ow_nemo      "Nemo-Actions (~/.config/nemo/actions-tree.json)" \
-		FALSE ow_cinnamon  "Cinnamon-Spices (~/.config/cinnamon/spices)")
-	# Cancel hier -> mit Standard (nichts ueberschreiben) fortfahren
-	if [ $? -eq 0 ]; then
-		has "$OW" ow_firefox  && opt_ow_firefox=1
-		has "$OW" ow_chrome   && opt_ow_chrome=1
-		has "$OW" ow_vivaldi  && opt_ow_vivaldi=1
-		has "$OW" ow_gajim    && opt_ow_gajim=1
-		has "$OW" ow_nemo     && opt_ow_nemo=1
-		has "$OW" ow_cinnamon && opt_ow_cinnamon=1
+	# Nur vorhandene (bzw. bei Cinnamon: veraenderte) Konfigurationen anbieten
+	OWLIST=()
+	[ -e "$HOME/.mozilla" ]                    && OWLIST+=(FALSE ow_firefox  "Firefox (~/.mozilla)")
+	[ -e "$HOME/.config/google-chrome" ]       && OWLIST+=(FALSE ow_chrome   "Google Chrome (~/.config/google-chrome)")
+	[ -e "$HOME/.config/vivaldi" ]             && OWLIST+=(FALSE ow_vivaldi  "Vivaldi (~/.config/vivaldi)")
+	[ -e "$HOME/.config/gajim" ]               && OWLIST+=(FALSE ow_gajim    "Gajim (~/.config/gajim)")
+	[ -e "$HOME/.config/nemo/actions-tree.json" ] && OWLIST+=(FALSE ow_nemo  "Nemo-Actions (~/.config/nemo/actions-tree.json)")
+	spices_unveraendert "$HOME/.config/cinnamon/spices" || OWLIST+=(FALSE ow_cinnamon "Cinnamon-Spices (~/.config/cinnamon/spices)")
+	if [ ${#OWLIST[@]} -gt 0 ]; then
+		OW=$(zenity --list --checklist \
+			--title="Vorhandene Konfigurationen ueberschreiben?" \
+			--width=600 --height=420 \
+			--text="Diese Konfigurationen existieren bereits.\nWelche duerfen ueberschrieben werden?\n(Nicht angehakt = vorhandene bleiben erhalten)" \
+			--column="Ueberschreiben" --column="Kennung" --column="Beschreibung" \
+			--hide-column=2 --print-column=2 --separator="|" \
+			"${OWLIST[@]}")
+		# Cancel hier -> mit Standard (nichts ueberschreiben) fortfahren
+		if [ $? -eq 0 ]; then
+			has "$OW" ow_firefox  && opt_ow_firefox=1
+			has "$OW" ow_chrome   && opt_ow_chrome=1
+			has "$OW" ow_vivaldi  && opt_ow_vivaldi=1
+			has "$OW" ow_gajim    && opt_ow_gajim=1
+			has "$OW" ow_nemo     && opt_ow_nemo=1
+			has "$OW" ow_cinnamon && opt_ow_cinnamon=1
+		fi
 	fi
 fi
 
