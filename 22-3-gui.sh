@@ -440,7 +440,6 @@ fi
 # --- Choices-Datei schreiben ------------------------------------------------
 CHOICES="$(mktemp --tmpdir mint-setup-choices.XXXXXX)"
 LOG="$(mktemp --tmpdir mint-setup-log.XXXXXX)"
-trap 'rm -f "$CHOICES"' EXIT
 
 {
 	echo "CONFIG=$(printf '%q' "$CONFIG")"
@@ -454,31 +453,14 @@ trap 'rm -f "$CHOICES"' EXIT
 	done
 } > "$CHOICES"
 
-# --- Root-Phase per pkexec + Fortschrittsfenster ----------------------------
-pkexec bash "$SELF" --root-phase "$CHOICES" 2>&1 \
-	| tee "$LOG" \
-	| zenity --progress --pulsate --auto-close --no-cancel \
-		--width=520 \
-		--title="Installation laeuft" \
-		--text="Starte Installation ..."
-
-# PIPESTATUS[0] = Exit-Code von pkexec
-RC=${PIPESTATUS[0]}
-if [ "$RC" -ne 0 ]; then
-	zenity --error --width=520 \
-		--title="Fehler waehrend der Installation" \
-		--text="Die privilegierte Installationsphase endete mit Fehlercode $RC.\n\nDetails findest du im Log-Fenster."
-	zenity --text-info --title="Installations-Log" --width=800 --height=600 --filename="$LOG"
-	exit "$RC"
-fi
+RCFILE="$(mktemp --tmpdir mint-setup-rc.XXXXXX)"
+trap 'rm -f "$CHOICES" "$RCFILE"' EXIT
 
 # ---------------------------------------------------------------------------
-# ---  Benutzer-Phase: dconf/Konfiguration in der aktuellen User-Sitzung  ---
+# Benutzer-Phase: dconf/Konfiguration in der aktuellen User-Sitzung
 # ---------------------------------------------------------------------------
-(
+user_phase() {
 	echo "# Uebernehme Cinnamon-/Nemo-Einstellungen ..."
-
-	# Cinnamon-Spices des aktuellen Nutzers
 	if [ "$opt_writeconfigs" = 1 ]; then
 		spicesdir="$HOME/.config/cinnamon/spices"
 		if [ ! -d "$spicesdir" ] || [ "$opt_ow_cinnamon" = 1 ]; then
@@ -503,20 +485,49 @@ fi
 		dconf load /com/linuxmint/updates/ < "$CONFIG/dconf/linuxmint-updates.conf"
 	fi
 	echo "# Benutzer-Einstellungen abgeschlossen."
-) 2>&1 | tee -a "$LOG" \
-	| zenity --progress --pulsate --auto-close --no-cancel \
-		--width=520 --title="Einstellungen uebernehmen" \
-		--text="Uebernehme persoenliche Einstellungen ..."
+}
+
+# ---------------------------------------------------------------------------
+# Gesamtlauf: Root-Phase (pkexec) + Benutzer-Phase, Ausgabe LIVE im Fenster
+#  - sed entfernt ANSI-Farbcodes und wandelt \r (Fortschrittsbalken) in
+#    Zeilenumbrueche, damit die Ausgabe in zenity lesbar bleibt
+#  - "# Text"-Marker werden als "==> Text" hervorgehoben
+#  - tee -p: schliesst man das Fenster vorzeitig, laeuft die Installation
+#    trotzdem weiter und schreibt ins Log (kein SIGPIPE-Abbruch)
+# ---------------------------------------------------------------------------
+{
+	echo "==> Warte auf Administrator-Passwort (pkexec) ..."
+	pkexec bash "$SELF" --root-phase "$CHOICES" 2>&1
+	rc=$?
+	echo "$rc" > "$RCFILE"
+	if [ "$rc" -eq 0 ]; then
+		user_phase 2>&1
+		echo
+		echo "==> FERTIG. Dieses Fenster kann mit OK geschlossen werden."
+	else
+		echo
+		echo "==> FEHLER: Root-Phase endete mit Code $rc. Siehe Ausgabe oben."
+	fi
+} | sed -u -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r/\n/g' -e 's/^# /==> /' \
+  | tee -p "$LOG" \
+  | zenity --text-info --auto-scroll \
+	--title="Installation laeuft – Terminalausgabe" \
+	--width=900 --height=600 \
+	--font="Monospace 9"
+
+RC="$(cat "$RCFILE" 2>/dev/null)"
+RC="${RC:-1}"
 
 # --- Abschluss --------------------------------------------------------------
+if [ "$RC" -ne 0 ]; then
+	zenity --error --width=520 \
+		--title="Fehler waehrend der Installation" \
+		--text="Die privilegierte Installationsphase endete mit Fehlercode $RC.\n\nDas vollstaendige Log liegt unter:\n$LOG"
+	exit "$RC"
+fi
+
 zenity --info --width=460 \
 	--title="Fertig" \
-	--text="Die Installation ist abgeschlossen.\n\nEin Neustart wird empfohlen, damit alle Einstellungen (Theme, Cinnamon, Auto-Updates) wirksam werden."
-
-if zenity --question --width=420 \
-	--title="Log anzeigen?" \
-	--text="Moechtest du das vollstaendige Installations-Log ansehen?"; then
-	zenity --text-info --title="Installations-Log" --width=800 --height=600 --filename="$LOG"
-fi
+	--text="Die Installation ist abgeschlossen.\n\nEin Neustart wird empfohlen, damit alle Einstellungen (Theme, Cinnamon, Auto-Updates) wirksam werden.\n\nLog: $LOG"
 
 exit 0
