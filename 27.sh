@@ -421,6 +421,9 @@ read -p "Ist dies ein Laptop? Soll die Akkulaufzeit erhöht werden? Dann drücke
 echo    # (optional) move to a new line
 if [[ $REPLY =~ ^[Jj]$ ]]
 then
+	# TLP kollidiert mit power-profiles-daemon (Mint-Standard); vorher entfernen,
+	# sonst bricht nala die gesamte Paketliste ab. Ohne Laptop bleibt power-profiles-daemon.
+	sudo apt-get purge -y power-profiles-daemon
 	pakete=`echo "$pakete tlp tlp-rdw smartmontools ethtool"`
 	service=`echo "$service tlp.service"`
 	sudo flatpak -y install flathub com.github.d4nj1.tlpui

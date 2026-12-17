@@ -246,6 +246,9 @@ if [ "$1" = "--root-phase" ]; then
 	# --- Laptop / TLP -------------------------------------------------------
 	if [ "$opt_laptop" = 1 ]; then
 		echo "# Installiere TLP / TLPUI ..."
+		# TLP kollidiert mit power-profiles-daemon (Mint-Standard); vorher entfernen,
+		# sonst bricht nala die gesamte Paketliste ab. Ohne Laptop bleibt power-profiles-daemon.
+		apt-get purge -y power-profiles-daemon
 		pakete="$pakete tlp tlp-rdw smartmontools ethtool"
 		service="$service tlp.service"
 		flatpak -y install flathub com.github.d4nj1.tlpui
