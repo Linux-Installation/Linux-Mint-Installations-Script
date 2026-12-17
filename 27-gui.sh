@@ -540,17 +540,24 @@ fi
 # --- Aussehen (nur wenn die Cinnamon-Konfiguration geschrieben wird) ---------
 opt_layout=ubuntumate
 if [ "$opt_writeconfigs" = 1 ] && { spices_unveraendert "$HOME/.config/cinnamon/spices" || [ "$opt_ow_cinnamon" = 1 ]; }; then
-	for bild in "$CONFIG/layout/ubuntumate.png" "$CONFIG/layout/windows.png"; do
-		[ -f "$bild" ] && xdg-open "$bild" >/dev/null 2>&1 &
-	done
-	L=$(zenity --list --radiolist --width=760 --height=300 \
-		--title="Aussehen waehlen" \
-		--text="Welches Aussehen soll Cinnamon bekommen?\n(Die Vorschaubilder wurden in der Bildanzeige geoeffnet.)" \
-		--column="" --column="Kennung" --column="Aussehen" --column="Was ist anders?" \
-		--hide-column=2 --print-column=2 \
-		TRUE  ubuntumate "Ubuntu MATE" "Zwei Leisten: oben Startmenue, Starter, Infobereich, Uhr; unten Fensterliste und Arbeitsflaechen." \
-		FALSE windows    "Windows"     "Eine Leiste unten wie die Windows-Taskleiste: links Startmenue, daneben offene Fenster, rechts Infobereich und Uhr.")
-	[ $? -ne 0 ] && exit 0
+	# Auswahl mit eingebetteten Vorschaubildern (GTK); Doppelklick oeffnet ein Bild.
+	# Exit 0 = gewaehlt, 1 = abgebrochen, sonst Ersatzdialog mit zenity.
+	L=$(python3 "$CONFIG/layout/layout-auswahl.py" "$CONFIG/layout" ubuntumate)
+	lrc=$?
+	[ "$lrc" -eq 1 ] && exit 0
+	if [ "$lrc" -ne 0 ]; then
+		for bild in "$CONFIG/layout/ubuntumate.png" "$CONFIG/layout/windows.png"; do
+			[ -f "$bild" ] && xdg-open "$bild" >/dev/null 2>&1 &
+		done
+		L=$(zenity --list --radiolist --width=760 --height=300 \
+			--title="Aussehen waehlen" \
+			--text="Welches Aussehen soll Cinnamon bekommen?\n(Die Vorschaubilder wurden in der Bildanzeige geoeffnet.)" \
+			--column="" --column="Kennung" --column="Aussehen" --column="Was ist anders?" \
+			--hide-column=2 --print-column=2 \
+			TRUE  ubuntumate "Ubuntu MATE" "Zwei Leisten: oben Startmenue, Starter, Infobereich, Uhr; unten Fensterliste und Arbeitsflaechen." \
+			FALSE windows    "Windows"     "Eine Leiste unten wie die Windows-Taskleiste: links Startmenue, daneben offene Fenster, rechts Infobereich und Uhr.")
+		[ $? -ne 0 ] && exit 0
+	fi
 	[ "$L" = windows ] && opt_layout=windows
 fi
 
