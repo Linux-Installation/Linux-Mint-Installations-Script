@@ -44,7 +44,7 @@ if [ "$1" = "--root-phase" ]; then
 	config="$CONFIG"
 
 	pakete=""
-	paketerec="digikam exiv2 imagemagick hw-probe"
+	paketerec="digikam exiv2 imagemagick hw-probe arctica-greeter-guest-session"
 	remove=""
 	service=""
 	rep=""
@@ -304,14 +304,32 @@ if [ "$1" = "--root-phase" ]; then
 	fi
 
 	# --- Gast-Benutzer (LightDM) -------------------------------------------
-	if [ -f /etc/lightdm/lightdm.conf ]; then
-		if grep -q "allow-guest=" /etc/lightdm/lightdm.conf; then
-			sed -i 's/^.*allow-guest=.*$/allow-guest=true/' /etc/lightdm/lightdm.conf
-		else
-			echo "/etc/lightdm/lightdm.conf existiert, aber allow-guest fehlt - lasse es unveraendert."
-		fi
-	else
-		cp "$config/etc/lightdm/lightdm.conf" /etc/lightdm/ 2>/dev/null
+	# arctica-greeter-guest-session (in paketerec, ohne Recommends/openbox) liefert
+	# guest-account-script und lightdm.conf.d/91-...conf mit allow-guest=true
+	# zusaetzlich in lightdm.conf aktivieren (im Test auf Mint 27 noetig)
+	sed -i 's/^#allow-guest=true$/allow-guest=true/' /etc/lightdm/lightdm.conf
+	# AppArmor: Unity-zeitliches Gast-Profil blockt u.a. systemd-cat (im-config_wayland.sh) und /proc/1/cgroup (cinnamon-session)
+	# -> Fehlermeldung bzw. schwarzer Bildschirm. Ausnahmen in local/ (Regeln aus Complain-Mode-Log auf Mint 27)
+	P=/etc/apparmor.d/lightdm-guest-session
+	if [ -f $P ]
+	then
+		grep -q 'local/lightdm-guest-session' $P || sed -i 's|^}$|  include if exists <local/lightdm-guest-session>\n}|' $P
+		tee /etc/apparmor.d/local/lightdm-guest-session >/dev/null <<'EOF'
+/run/systemd/journal/stdout rw,
+@{PROC}/1/cgroup r,
+@{PROC}/[0-9]*/comm r,
+@{PROC}/[0-9]*/cmdline r,
+owner @{PROC}/[0-9]*/oom_score_adj rw,
+unix (bind, listen) addr="@printer-applet-lock-*",
+/run/systemd/journal/dev-log w,
+/run/spice-vdagentd/spice-vdagent-sock rw,
+@{PROC}/sys/kernel/overflowuid r,
+@{PROC}/sys/kernel/overflowgid r,
+@{PROC}/sys/kernel/cap_last_cap r,
+owner @{PROC}/[0-9]*/fd/ r,
+unix (bind) addr="@*/bus/systemctl/",
+EOF
+		apparmor_parser -r $P
 	fi
 
 	# --- Hardware-Probe -----------------------------------------------------

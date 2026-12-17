@@ -421,7 +421,7 @@ fi
 #	remove=`echo "$remove pluma*"`
 #fi
 
-paketerec="digikam exiv2 imagemagick hw-probe"
+paketerec="digikam exiv2 imagemagick hw-probe arctica-greeter-guest-session"
 pakete=`echo "$pakete synaptic krita krita-l10n ubuntu-restricted-extras pidgin nfs-common language-pack-kde-de libdvd-pkg smartmontools unoconv mediathekview python3-axolotl python3-gnupg language-pack-de fonts-symbola vlc libxvidcore4 libfaac0t64 gnupg2 lutris dayon kate konsole element-desktop qpwgraph kasts meld pavucontrol"`
 remove=`echo "$remove casper"`
 
@@ -495,18 +495,32 @@ else
 	sudo cp -f $config/50unattended-upgrades /etc/apt/apt.conf.d/50unattended-upgrades
 fi
 
-#Enable guest user
-declare file=/etc/lightdm/lightdm.conf
-if [ -f $file ] 
+#Enable guest user: arctica-greeter-guest-session (in paketerec) liefert
+#guest-account-script + /etc/lightdm/lightdm.conf.d/91-arctica-greeter-guest-session.conf (allow-guest=true)
+#zusaetzlich in lightdm.conf aktivieren (im Test auf Mint 27 noetig)
+sudo sed -i 's/^#allow-guest=true$/allow-guest=true/' /etc/lightdm/lightdm.conf
+# AppArmor: Unity-zeitliches Gast-Profil blockt u.a. systemd-cat (im-config_wayland.sh) und /proc/1/cgroup (cinnamon-session)
+# -> Fehlermeldung bzw. schwarzer Bildschirm. Ausnahmen in local/ (Regeln aus Complain-Mode-Log auf Mint 27)
+P=/etc/apparmor.d/lightdm-guest-session
+if [ -f $P ]
 then
-	if grep "allow-guest=" /etc/lightdm/lightdm.conf
-	then 
-		sudo sed -i 's/^.*allow-guest=.*$/allow-guest=true/' /etc/lightdm/lightdm.conf
-	else
-		echo "/etc/lightdm/lightdm.conf exists but allow-guest not. To prevent messing up things I do nothing."
-	fi
-else
-	sudo cp $config/etc/lightdm/lightdm.conf /etc/lightdm/
+	grep -q 'local/lightdm-guest-session' $P || sudo sed -i 's|^}$|  include if exists <local/lightdm-guest-session>\n}|' $P
+	sudo tee /etc/apparmor.d/local/lightdm-guest-session >/dev/null <<'EOF'
+/run/systemd/journal/stdout rw,
+@{PROC}/1/cgroup r,
+@{PROC}/[0-9]*/comm r,
+@{PROC}/[0-9]*/cmdline r,
+owner @{PROC}/[0-9]*/oom_score_adj rw,
+unix (bind, listen) addr="@printer-applet-lock-*",
+/run/systemd/journal/dev-log w,
+/run/spice-vdagentd/spice-vdagent-sock rw,
+@{PROC}/sys/kernel/overflowuid r,
+@{PROC}/sys/kernel/overflowgid r,
+@{PROC}/sys/kernel/cap_last_cap r,
+owner @{PROC}/[0-9]*/fd/ r,
+unix (bind) addr="@*/bus/systemctl/",
+EOF
+	sudo apparmor_parser -r $P
 fi
 
 #Hardware probe
