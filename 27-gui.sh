@@ -51,19 +51,20 @@ if [ "$1" = "--root-phase" ]; then
 
 	# --- Fastly-Repository ---------------------------------------------------
 	echo "# Richte Paketquellen (Mirrors) ein ..."
-	if ! grep -q fastly.linuxmint.io /etc/apt/sources.list.d/official-package-repositories.list; then
-		sed -i '/^deb http:\/\/packages.linuxmint.com '"$MINT_CODENAME"' main upstream import backport.*$/ideb http:\/\/fastly.linuxmint.io '"$MINT_CODENAME"' main upstream import backport' /etc/apt/sources.list.d/official-package-repositories.list
-	fi
-	# --- Zusaetzliche Mirrors bei Zeitzone Europe/Berlin ---------------------
-	if grep -q Europe/Berlin /etc/timezone; then
-		if ! grep -q ftp-stud.hs-esslingen.de /etc/apt/sources.list.d/official-package-repositories.list; then
-			if ! grep -q -e ftp.uni-mainz.de -e ftp.rrzn.uni-hannover.de /etc/apt/sources.list.d/official-package-repositories.list; then
-				sed -i '/^deb http:\/\/archive.ubuntu.com\/ubuntu '"$UBUNTU_CODENAME"' main restricted universe multiverse$/ideb http:\/\/ftp.uni-mainz.de\/ubuntu '"$UBUNTU_CODENAME"' main restricted universe multiverse\ndeb http:\/\/ftp.uni-mainz.de\/ubuntu '"$UBUNTU_CODENAME"'-updates main restricted universe multiverse\ndeb http:\/\/ftp.uni-mainz.de\/ubuntu '"$UBUNTU_CODENAME"'-backports main restricted universe multiverse\ndeb http:\/\/ftp-stud.hs-esslingen.de\/ubuntu '"$UBUNTU_CODENAME"' main restricted universe multiverse\ndeb http:\/\/ftp-stud.hs-esslingen.de\/ubuntu '"$UBUNTU_CODENAME"'-updates main restricted universe multiverse\ndeb http:\/\/ftp-stud.hs-esslingen.de\/ubuntu '"$UBUNTU_CODENAME"'-backports main restricted universe multiverse\ndeb http:\/\/ftp.rrzn.uni-hannover.de\/pub\/mirror\/linux\/ubuntu '"$UBUNTU_CODENAME"' main restricted universe multiverse\ndeb http:\/\/ftp.rrzn.uni-hannover.de\/pub\/mirror\/linux\/ubuntu '"$UBUNTU_CODENAME"'-updates main restricted universe multiverse\ndeb http:\/\/ftp.rrzn.uni-hannover.de\/pub\/mirror\/linux\/ubuntu '"$UBUNTU_CODENAME"'-backports main restricted universe multiverse' /etc/apt/sources.list.d/official-package-repositories.list
-			fi
-			if ! grep -q ftp.rz.uni-frankfurt.de /etc/apt/sources.list.d/official-package-repositories.list; then
-				sed -i '/^deb http:\/\/packages.linuxmint.com '"$MINT_CODENAME"' main upstream import backport.*$/ideb https:\/\/ftp-stud.hs-esslingen.de\/pub\/Mirrors\/packages.linuxmint.com '"$MINT_CODENAME"' main upstream import backport\ndeb https:\/\/ftp.rz.uni-frankfurt.de\/pub\/mirrors\/linux-mint\/packages '"$MINT_CODENAME"' main upstream import backport' /etc/apt/sources.list.d/official-package-repositories.list
-			fi
+	SRC=/etc/apt/sources.list.d/official-package-repositories.sources
+	MINTM="https://ftp-stud.hs-esslingen.de/pub/Mirrors/packages.linuxmint.com https://ftp.rz.uni-frankfurt.de/pub/mirrors/linux-mint/packages"
+	UBUM="http://ftp.uni-mainz.de/ubuntu http://ftp-stud.hs-esslingen.de/ubuntu http://ftp.rrzn.uni-hannover.de/pub/mirror/linux/ubuntu"
+	if [ -f $SRC ]
+	then
+		# Mint 27: deb822-Format, zusaetzliche Mirrors in die URIs-Zeile (mintsources kann die Datei neu schreiben)
+		grep -q fastly.linuxmint.io $SRC || sed -i 's|^URIs: http://packages.linuxmint.com$|URIs: http://fastly.linuxmint.io http://packages.linuxmint.com|' $SRC
+		if grep -q Europe/Berlin /etc/timezone
+		then
+			grep -q ftp.rz.uni-frankfurt.de $SRC || sed -i "s|^URIs: \(.*\)http://packages.linuxmint.com$|URIs: \1$MINTM http://packages.linuxmint.com|" $SRC
+			grep -q ftp.uni-mainz.de $SRC || sed -i "s|^URIs: http://archive.ubuntu.com/ubuntu$|URIs: $UBUM http://archive.ubuntu.com/ubuntu|" $SRC
 		fi
+	else
+		echo "$SRC nicht gefunden - Mirrors werden nicht eingetragen."
 	fi
 
 	echo "# Aktualisiere Paketlisten und installiere nala ..."
