@@ -473,6 +473,22 @@ if [ "$opt_writeconfigs" = 1 ]; then
 fi
 
 # --- Choices-Datei schreiben ------------------------------------------------
+# --- Aussehen (nur wenn die Cinnamon-Konfiguration geschrieben wird) ---------
+opt_layout=ubuntumate
+if [ "$opt_writeconfigs" = 1 ] && { [ ! -d "$HOME/.config/cinnamon/spices" ] || [ "$opt_ow_cinnamon" = 1 ]; }; then
+	for bild in "$CONFIG/layout/ubuntumate.png" "$CONFIG/layout/windows.png"; do
+		[ -f "$bild" ] && xdg-open "$bild" >/dev/null 2>&1 &
+	done
+	L=$(zenity --list --radiolist --width=760 --height=300 \
+		--title="Aussehen waehlen" \
+		--text="Welches Aussehen soll Cinnamon bekommen?\n(Die Vorschaubilder wurden in der Bildanzeige geoeffnet.)" \
+		--column="" --column="Kennung" --column="Aussehen" --column="Was ist anders?" \
+		--hide-column=2 --print-column=2 \
+		TRUE  ubuntumate "Ubuntu MATE" "Zwei Leisten: oben Startmenue, Starter, Infobereich, Uhr; unten Fensterliste und Arbeitsflaechen. Maximierte Fenster ohne Titelleiste." \
+		FALSE windows    "Windows"     "Eine Leiste unten wie die Windows-Taskleiste: links Startmenue, daneben offene Fenster, rechts Infobereich und Uhr.")
+	[ "$L" = windows ] && opt_layout=windows
+fi
+
 CHOICES="$(mktemp --tmpdir mint-setup-choices.XXXXXX)"
 LOG="$HOME/mint27-installation-$(date +%Y-%m-%d_%H-%M-%S).txt"
 
@@ -483,7 +499,7 @@ LOG="$HOME/mint27-installation-$(date +%Y-%m-%d_%H-%M-%S).txt"
 		opt_hplip opt_mangohud opt_gaming opt_vivaldi opt_gajim \
 		opt_gajim_autostart opt_roger opt_laptop opt_hwprobe \
 		opt_ow_firefox opt_ow_chrome opt_ow_vivaldi opt_ow_gajim \
-		opt_ow_nemo opt_ow_cinnamon; do
+		opt_ow_nemo opt_ow_cinnamon opt_layout; do
 		echo "$v=${!v}"
 	done
 } > "$CHOICES"
@@ -502,8 +518,12 @@ user_phase() {
 			[ "$opt_ow_cinnamon" = 1 ] && rm -rf "$spicesdir"
 			mkdir -p "$spicesdir"
 			cp -rf "$CONFIG"/.config/cinnamon/spices/* "$spicesdir/" 2>/dev/null
-			dconf load /org/cinnamon/ < "$CONFIG/dconf/cinnamon-ubuntumate.conf"
-			dconf write /org/cinnamon/enabled-extensions "['cinnamon-maximus@fmete']"
+			if [ "$opt_layout" = windows ]; then
+				dconf load /org/cinnamon/ < "$CONFIG/dconf/cinnamon-stock.conf"
+			else
+				dconf load /org/cinnamon/ < "$CONFIG/dconf/cinnamon-ubuntumate.conf"
+				dconf write /org/cinnamon/enabled-extensions "['cinnamon-maximus@fmete']"
+			fi
 		fi
 	fi
 
