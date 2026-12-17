@@ -301,7 +301,6 @@ if [ "$1" = "--root-phase" ]; then
 	echo "# Aktiviere automatische Updates ..."
 	if grep -q "Linux Mint" /etc/issue; then
 		mintupdate-automation upgrade enable
-		mintupdate-automation autoremove enable
 	else
 		dpkg-reconfigure -plow unattended-upgrades
 		cp -f "$config/50unattended-upgrades" /etc/apt/apt.conf.d/50unattended-upgrades

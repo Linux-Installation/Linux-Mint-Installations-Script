@@ -507,7 +507,6 @@ sudo nala install --fix-broken -y
 if grep "Linux Mint" /etc/issue
 then 
 	sudo mintupdate-automation upgrade enable
-	sudo mintupdate-automation autoremove enable
 	#flatpack and cinnamon-spices autoupdates and Hiding linuxmint updates when not necessary
 	dconf load /com/linuxmint/updates/ < $config/dconf/linuxmint-updates.conf
 else
