@@ -28,11 +28,11 @@ New Flatpak Repository: [Flathub](https://flathub.org)
 ### Additional installed Software
 - (Optional) [TLP](https://linrunner.de/tlp/)
 - (Optional) [Vivaldi](https://vivaldi.com/de/)-stable
-- (Optional) [Gajim](https://gajim.org/) + Plugins
+- (Optional) [Gajim](https://gajim.org/)
 - (Optional) [Mesa for Gaming on AMD/Intel](https://github.com/ValveSoftware/Proton/wiki/Requirements#amdintel)
 - (Optional) [Evolution](https://wiki.gnome.org/Apps/Evolution)
 - (Optional) [Nextcloud-Desktop](https://github.com/nextcloud/desktop)
-- (Optional) [Nemo-nextcloud](https://packages.ubuntu.com/noble/nemo-nextcloud)
+- (Optional) [Nemo-nextcloud](https://packages.ubuntu.com/resolute/nemo-nextcloud)
 - (Optional) [hplip-gui](https://community.linuxmint.com/software/view/hplip-gui)
 - (Optional) [MangoHud](https://github.com/flightlessmango/MangoHud)
 - [digiKam](https://www.digikam.org/)
@@ -50,7 +50,7 @@ New Flatpak Repository: [Flathub](https://flathub.org)
 - [python3-gnupg](https://pypi.org/project/python-gnupg/)
 - [fonts-symbola](https://fontlibrary.org/de/font/symbola)
 - [vlc](https://www.videolan.org/vlc/index.de.html)
-- Codecs (libxvidcore4 + libfaac0)
+- Codecs (libxvidcore4 + libfaac0t64)
 - [gnupg2](https://gnupg.org/)
 - [lutris](https://lutris.net/)
 - [Dayon](https://github.com/RetGal/Dayon)
@@ -87,10 +87,10 @@ At the end of the script hardware probe will anonymously collect hardware detail
 Click on Code, then on Download ZIP.
 Extract the Zip.
 
-### After a fresh install of Linux Mint 22.1 or upgrade from an old Linux Mint Version
-Make 22.sh executable and execute it..  
+### After a fresh install of Linux Mint 27 or upgrade from an old Linux Mint Version
+Make 27.sh executable and execute it..  
 Therefore:  
-Open Nemo, go to the extracted folder, right click on a free space and click open in new Terminal. Type `./22-1.sh` 
+Open Nemo, go to the extracted folder, right click on a free space and click open in new Terminal. Type `./27.sh` 
 ![open in terminal](https://github.com/user-attachments/assets/188d952d-17b6-48ac-9f39-784a2177d836)
 
 
