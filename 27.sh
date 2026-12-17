@@ -17,7 +17,7 @@ remove=""
 
 # Add fastly repository
 SRC=/etc/apt/sources.list.d/official-package-repositories.sources
-MINTM="https://ftp-stud.hs-esslingen.de/pub/Mirrors/packages.linuxmint.com https://ftp.rz.uni-frankfurt.de/pub/mirrors/linux-mint/packages"
+MINTM="https://ftp-stud.hs-esslingen.de/pub/Mirrors/packages.linuxmint.com http://ftp.rz.uni-frankfurt.de/pub/mirrors/linux-mint/packages"
 UBUM="http://ftp.uni-mainz.de/ubuntu http://ftp-stud.hs-esslingen.de/ubuntu http://ftp.rrzn.uni-hannover.de/pub/mirror/linux/ubuntu"
 if [ -f $SRC ]
 then
