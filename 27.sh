@@ -1,4 +1,20 @@
 #!/bin/bash
+# Das Skript braucht ein Terminal (Fragen per read, sudo-Passwort).
+# Per Doppelklick ohne Terminal gestartet -> in einem Terminal neu starten.
+if [ ! -t 0 ]
+then
+	for term in x-terminal-emulator gnome-terminal xfce4-terminal mate-terminal konsole
+	do
+		command -v $term >/dev/null 2>&1 && exec $term -e bash "$(readlink -f "$0")" "$@"
+	done
+	echo "Bitte das Skript in einem Terminal starten: ./27.sh" >&2
+	exit 1
+fi
+# sudo-Passwort einmal vorab abfragen, solange Ein-/Ausgabe noch direkt am
+# Terminal haengen; danach bleibt es durch den Hintergrund-Refresh gueltig.
+sudo -v || exit 1
+( while kill -0 $$ 2>/dev/null; do sudo -n -v 2>/dev/null; sleep 50; done ) &
+
 # Gesamte Terminalausgabe zusaetzlich als Textdatei im Home-Verzeichnis speichern
 # (ANSI-Farbcodes entfernt, \r von Fortschrittsbalken als Zeilenumbruch)
 LOG="$HOME/mint27-installation-$(date +%Y-%m-%d_%H-%M-%S).txt"
@@ -606,7 +622,7 @@ EOF
 fi
 
 #Hardware probe
-sudo -E hw-probe -all -upload
+sudo hw-probe -all -upload
 sudo nala purge -y hw-probe
 
 #Aufräumen
