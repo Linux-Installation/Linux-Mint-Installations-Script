@@ -16,7 +16,11 @@ This is my post Installation script, which "automate" tasks which I do after ins
 - Chromium
 
 ### software repositories
+- Additional mirrors: [fastly](http://fastly.linuxmint.io) and, if the timezone is Europe/Berlin, German mirrors (Esslingen, Frankfurt, Mainz, Hannover) in `official-package-repositories.sources`
 - [Element](https://element.io/get-started)
+- [Dayon PPA](https://launchpad.net/~regal/+archive/ubuntu/dayon)
+- [JokerGermany PPA](https://launchpad.net/~jokergermany/+archive/ubuntu/ppa) and as fallback [OBS home:JokerGermany](https://build.opensuse.org/project/show/home:JokerGermany)
+- (Optional) [Vivaldi](https://vivaldi.com/de/)
 - (Optional) [Mesa for Gaming on AMD/Intel](https://github.com/ValveSoftware/Proton/wiki/Requirements#amdintel)
 
 ### Flatpak packages/repository
@@ -35,13 +39,13 @@ New Flatpak Repository: [Flathub](https://flathub.org)
 - (Optional) [Nemo-nextcloud](https://packages.ubuntu.com/resolute/nemo-nextcloud)
 - (Optional) [hplip-gui](https://community.linuxmint.com/software/view/hplip-gui)
 - (Optional) [MangoHud](https://github.com/flightlessmango/MangoHud)
-- [digiKam](https://www.digikam.org/)
+- [digiKam](https://www.digikam.org/) + [exiv2](https://exiv2.org/) + [ImageMagick](https://imagemagick.org/)
+- [arctica-greeter-guest-session](https://packages.ubuntu.com/resolute/arctica-greeter-guest-session) (guest login)
 - [Synaptic](https://www.nongnu.org/synaptic/)
 - [Krita](https://krita.org)
 - [ubuntu-restricted-extras](https://help.ubuntu.com/community/RestrictedFormats)
 - [pidgin](https://www.pidgin.im/)
 - nfs-common
-- [grub-customizer](https://launchpad.net/grub-customizer)
 - language-pack-kde-de
 - [libdvd-pkg](https://www.videolan.org/developers/libdvdcss.html)
 - [smartmontools](https://www.smartmontools.org/)
@@ -55,7 +59,6 @@ New Flatpak Repository: [Flathub](https://flathub.org)
 - [lutris](https://lutris.net/)
 - [Dayon](https://github.com/RetGal/Dayon)
 - [Rustdesk](https://rustdesk.com)
-- [Remotely](https://github.com/immense/Remotely)
 - [kate](https://kate-editor.org)
 - [konsole](https://konsole.kde.org/)
 - [element-desktop](https://element.io/get-started)
@@ -80,6 +83,19 @@ New Flatpak Repository: [Flathub](https://flathub.org)
 - [Open in Remote Terminal](https://cinnamon-spices.linuxmint.com/actions/view/21)
 - [File shredder](https://cinnamon-spices.linuxmint.com/actions/view/31)
 
+### Cinnamon layout
+If the Cinnamon configuration is written (fresh profile or overwrite confirmed), the script shows preview images and asks for the layout:
+- **Ubuntu MATE** (`download/dconf/cinnamon-ubuntumate.conf`): two panels, top with menu, launchers, tray and clock; bottom with window list and workspace switcher
+- **Windows** (`download/dconf/cinnamon-stock.conf`): one panel at the bottom like the Windows taskbar
+
+Cinnamon Maximus is enabled for both layouts.
+
+### Guest session
+The LightDM guest login is enabled. Because the guest AppArmor profile is from the Unity era, the script adds the rules Cinnamon needs in `/etc/apparmor.d/local/lightdm-guest-session`.
+
+### Log file
+The whole terminal output is saved as `~/mint27-installation-<date>.txt`.
+
 ### other
 At the end of the script hardware probe will anonymously collect hardware details of the computers (devices information and depersonalized system logs) for helping people to collaboratively debug hardware related issues, check for Linux-compatibility and find drivers. For more Informations look here: https://linux-hardware.org/
 
@@ -91,6 +107,8 @@ Extract the Zip.
 Make 27.sh executable and execute it..  
 Therefore:  
 Open Nemo, go to the extracted folder, right click on a free space and click open in new Terminal. Type `./27.sh` 
+
+Alternatively there is a graphical version `27-gui.sh` (zenity + pkexec), which asks all questions in dialogs at the beginning and shows the output in a window.
 ![open in terminal](https://github.com/user-attachments/assets/188d952d-17b6-48ac-9f39-784a2177d836)
 
 
