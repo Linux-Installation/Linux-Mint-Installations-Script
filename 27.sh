@@ -1,4 +1,9 @@
 #!/bin/bash
+# Gesamte Terminalausgabe zusaetzlich als Textdatei im Home-Verzeichnis speichern
+# (ANSI-Farbcodes entfernt, \r von Fortschrittsbalken als Zeilenumbruch)
+LOG="$HOME/mint27-installation-$(date +%Y-%m-%d_%H-%M-%S).txt"
+exec > >(tee >(sed -u -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r/\n/g' >> "$LOG")) 2>&1
+echo "Terminalausgabe wird gespeichert in: $LOG"
 #(awk '{ print $2 }' /var/log/installer/media-info )
 rep=""
 # Codenamen aus /etc/os-release (Mint 27: adrien / Ubuntu 26.04: resolute)

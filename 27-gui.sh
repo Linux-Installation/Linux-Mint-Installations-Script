@@ -474,7 +474,7 @@ fi
 
 # --- Choices-Datei schreiben ------------------------------------------------
 CHOICES="$(mktemp --tmpdir mint-setup-choices.XXXXXX)"
-LOG="$(mktemp --tmpdir mint-setup-log.XXXXXX)"
+LOG="$HOME/mint27-installation-$(date +%Y-%m-%d_%H-%M-%S).txt"
 
 {
 	echo "CONFIG=$(printf '%q' "$CONFIG")"
