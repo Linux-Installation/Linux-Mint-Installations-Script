@@ -271,7 +271,7 @@ if [ "$1" = "--root-phase" ]; then
 	fi
 
 	# --- Standard-Paketliste ------------------------------------------------
-	pakete="$pakete synaptic krita krita-l10n ubuntu-restricted-extras pidgin nfs-common language-pack-kde-de libdvd-pkg smartmontools unoconv mediathekview python3-axolotl python3-gnupg language-pack-de fonts-symbola vlc libxvidcore4 libfaac0t64 gnupg2 lutris dayon kate konsole element-desktop qpwgraph kasts meld pavucontrol"
+	pakete="$pakete synaptic krita krita-l10n ubuntu-restricted-extras mint-meta-codecs pidgin nfs-common language-pack-kde-de libdvd-pkg smartmontools unoconv mediathekview python3-axolotl python3-gnupg language-pack-de fonts-symbola vlc libxvidcore4 libfaac0t64 gnupg2 lutris dayon kate konsole element-desktop qpwgraph kasts meld pavucontrol"
 	remove="$remove casper"
 
 	step "# Entferne nicht benoetigte Pakete ..."

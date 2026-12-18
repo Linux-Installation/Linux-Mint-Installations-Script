@@ -44,6 +44,7 @@ New Flatpak Repository: [Flathub](https://flathub.org)
 - [Synaptic](https://www.nongnu.org/synaptic/)
 - [Krita](https://krita.org)
 - [ubuntu-restricted-extras](https://help.ubuntu.com/community/RestrictedFormats)
+- [mint-meta-codecs](https://community.linuxmint.com/software/view/mint-meta-codecs)
 - [pidgin](https://www.pidgin.im/)
 - nfs-common
 - language-pack-kde-de
