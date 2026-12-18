@@ -112,6 +112,14 @@ Open Nemo, go to the extracted folder, right click on a free space and click ope
 Alternatively there is a graphical version `27-gui.sh` (zenity + pkexec), which asks all questions in dialogs at the beginning and shows the output in a window.
 ![open in terminal](https://github.com/user-attachments/assets/188d952d-17b6-48ac-9f39-784a2177d836)
 
+### Language
+Both scripts speak German or English. By default they follow the system language (German for `de_*`, English otherwise). To choose explicitly, start them with `--lang`:
+```
+./27.sh --lang en
+./27-gui.sh --lang de
+```
+Questions in `27.sh` accept `j` as well as `y` for "yes".
+
 
 ## TODO
 - [ ] [Translate to english](https://github.com/Ubuntu-Installation/Installations-Script/issues/1)

@@ -10,6 +10,7 @@
 #
 # Aufruf: einfach ausfuehren (Doppelklick / ./27-gui.sh) in einer
 #         grafischen Sitzung. Root wird per pkexec (Polkit) angefordert.
+#         Sprache: ./27-gui.sh --lang en (oder de), sonst Systemsprache.
 #
 # Das Skript ruft sich fuer den Root-Teil selbst erneut auf:
 #   pkexec bash <script> --root-phase <choices-datei>
@@ -19,11 +20,28 @@ set -o pipefail
 
 SELF="$(readlink -f "$0")"
 
+# Sprache der Oberflaeche: --lang de|en, sonst UILANG aus der Umgebung,
+# sonst Systemsprache (de_* = Deutsch, alles andere Englisch).
+# In der Root-Phase kommt UILANG aus der Choices-Datei.
+# L "deutscher Text" "english text" gibt den Text in dieser Sprache aus.
+args=("$@")
+for ((n=0; n<${#args[@]}; n++)); do
+	case "${args[n]}" in
+		--lang=*) UILANG="${args[n]#--lang=}" ;;
+		--lang)   UILANG="${args[n+1]}" ;;
+	esac
+done
+case "$UILANG" in
+	de|en) ;;
+	*) case "${LC_ALL:-${LC_MESSAGES:-$LANG}}" in de*) UILANG=de ;; *) UILANG=en ;; esac ;;
+esac
+L() { if [ "$UILANG" = de ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+
 # Fortschritts-Marker ausgeben; bricht ab, wenn der Benutzer im
 # Ausgabefenster "Abbrechen" bestaetigt hat (Flag-Datei $ABORTFLAG).
 step() {
 	if [ -n "$ABORTFLAG" ] && [ -e "$ABORTFLAG" ]; then
-		echo "==> ABGEBROCHEN auf Wunsch des Benutzers."
+		echo "==> $(L 'ABGEBROCHEN auf Wunsch des Benutzers.' 'CANCELLED by the user.')"
 		exit 130
 	fi
 	echo "$1"
@@ -44,11 +62,11 @@ if [ "$1" = "--root-phase" ]; then
 
 	CHOICES="$2"
 	if [ ! -r "$CHOICES" ]; then
-		echo "Choices-Datei nicht lesbar: $CHOICES" >&2
+		echo "$(L 'Choices-Datei nicht lesbar:' 'Choices file not readable:') $CHOICES" >&2
 		exit 1
 	fi
 	# shellcheck disable=SC1090
-	. "$CHOICES"          # setzt opt_*, CONFIG, DE, USERLIST ...
+	. "$CHOICES"          # setzt opt_*, CONFIG, DE, UILANG ...
 
 	export DEBIAN_FRONTEND=noninteractive
 	config="$CONFIG"
@@ -60,7 +78,7 @@ if [ "$1" = "--root-phase" ]; then
 	rep=""
 
 	# --- Fastly-Repository ---------------------------------------------------
-	step "# Richte Paketquellen (Mirrors) ein ..."
+	step "# $(L 'Richte Paketquellen (Mirrors) ein ...' 'Setting up package sources (mirrors) ...')"
 	SRC=/etc/apt/sources.list.d/official-package-repositories.sources
 	MINTM="https://ftp-stud.hs-esslingen.de/pub/Mirrors/packages.linuxmint.com http://ftp.rz.uni-frankfurt.de/pub/mirrors/linux-mint/packages"
 	UBUM="http://ftp.uni-mainz.de/ubuntu http://ftp-stud.hs-esslingen.de/ubuntu http://ftp.rrzn.uni-hannover.de/pub/mirror/linux/ubuntu"
@@ -74,10 +92,10 @@ if [ "$1" = "--root-phase" ]; then
 			grep -q ftp.uni-mainz.de $SRC || sed -i "s|^URIs: http://archive.ubuntu.com/ubuntu$|URIs: $UBUM http://archive.ubuntu.com/ubuntu|" $SRC
 		fi
 	else
-		echo "$SRC nicht gefunden - Mirrors werden nicht eingetragen."
+		echo "$SRC $(L 'nicht gefunden - Mirrors werden nicht eingetragen.' 'not found - mirrors are not added.')"
 	fi
 
-	step "# Aktualisiere Paketlisten und installiere nala ..."
+	step "# $(L 'Aktualisiere Paketlisten und installiere nala ...' 'Updating package lists and installing nala ...')"
 	apt-get update
 	apt-get -y install nala
 	nala full-upgrade -y
@@ -88,7 +106,7 @@ if [ "$1" = "--root-phase" ]; then
 	fi
 
 	# --- Thunderbird / Evolution -------------------------------------------
-	step "# Konfiguriere Mail-Client ..."
+	step "# $(L 'Konfiguriere Mail-Client ...' 'Configuring the mail client ...')"
 	if [ "$opt_thunderbird" != 1 ]; then
 		pakete="$pakete evolution"
 		remove="$remove thunderbird*"
@@ -108,7 +126,7 @@ if [ "$1" = "--root-phase" ]; then
 	#  "j" fuehrte zum NICHT-Schreiben. Hier bedeutet die Checkbox das,
 	#  was ihr Text sagt: angehakt = Konfigs schreiben.)
 	if [ "$opt_writeconfigs" = 1 ]; then
-		step "# Schreibe Standard-Konfigurationen in die Home-Verzeichnisse ..."
+		step "# $(L 'Schreibe Standard-Konfigurationen in die Home-Verzeichnisse ...' 'Writing default configurations to the home folders ...')"
 		for i in $(ls /home); do
 			[ "$i" = "lost+found" ] && continue
 
@@ -208,14 +226,14 @@ if [ "$1" = "--root-phase" ]; then
 
 	# --- Gaming AMD/Intel (Mesa) -------------------------------------------
 	if [ "$opt_gaming" = 1 ]; then
-		step "# Fuege Mesa-PPA (kisak) hinzu ..."
+		step "# $(L 'Fuege Mesa-PPA (kisak) hinzu ...' 'Adding the Mesa PPA (kisak) ...')"
 		add-apt-repository -y ppa:kisak/kisak-mesa
 		pakete="$pakete mesa-vulkan-drivers mesa-vulkan-drivers:i386"
 	fi
 
 	# --- Vivaldi ------------------------------------------------------------
 	if [ "$opt_vivaldi" = 1 ]; then
-		step "# Richte Vivaldi-Repository ein ..."
+		step "# $(L 'Richte Vivaldi-Repository ein ...' 'Setting up the Vivaldi repository ...')"
 		wget -qO- https://repo.vivaldi.com/archive/linux_signing_key.pub | gpg --dearmor | dd of=/usr/share/keyrings/vivaldi-browser.gpg
 		echo "deb [signed-by=/usr/share/keyrings/vivaldi-browser.gpg arch=$(dpkg --print-architecture)] https://repo.vivaldi.com/archive/deb/ stable main" | dd of=/etc/apt/sources.list.d/vivaldi-archive.list
 		pakete="$pakete vivaldi-stable"
@@ -235,11 +253,11 @@ if [ "$1" = "--root-phase" ]; then
 	fi
 
 	# --- Flathub ------------------------------------------------------------
-	step "# Richte Flathub ein ..."
+	step "# $(L 'Richte Flathub ein ...' 'Setting up Flathub ...')"
 	flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 
 	# --- RustDesk -----------------------------------------------------------
-	step "# Richte RustDesk-Paketquellen ein ..."
+	step "# $(L 'Richte RustDesk-Paketquellen ein ...' 'Setting up RustDesk package sources ...')"
 	# RustDesk aus ppa:jokergermany/ppa, OBS home:JokerGermany als Backup
 	add-apt-repository -y ppa:jokergermany/ppa
 	OBS="https://download.opensuse.org/repositories/home:/JokerGermany/xUbuntu_${UBUNTU_VERSION}"
@@ -249,19 +267,20 @@ if [ "$1" = "--root-phase" ]; then
 		# Bei gleicher Version das PPA bevorzugen
 		printf 'Package: *\nPin: release o=LP-PPA-jokergermany\nPin-Priority: 600\n' | tee /etc/apt/preferences.d/jokergermany-ppa >/dev/null
 	else
-		echo "OBS-Repo $OBS nicht erreichbar (curl Exit $?) - nur PPA wird genutzt."
+		obsrc=$?
+		echo "OBS-Repo $OBS $(L 'nicht erreichbar' 'not reachable') (curl exit $obsrc) - $(L 'nur PPA wird genutzt.' 'using the PPA only.')"
 	fi
 	pakete="$pakete rustdesk"
 
 	# --- Roger Router (Fritz!Box) ------------------------------------------
 	if [ "$opt_roger" = 1 ]; then
-		step "# Installiere Roger Router ..."
+		step "# $(L 'Installiere Roger Router ...' 'Installing Roger Router ...')"
 		flatpak -y install flathub org.tabos.roger
 	fi
 
 	# --- Laptop / TLP -------------------------------------------------------
 	if [ "$opt_laptop" = 1 ]; then
-		step "# Installiere TLP / TLPUI ..."
+		step "# $(L 'Installiere TLP / TLPUI ...' 'Installing TLP / TLPUI ...')"
 		# TLP kollidiert mit power-profiles-daemon (Mint-Standard); vorher entfernen,
 		# sonst bricht nala die gesamte Paketliste ab. Ohne Laptop bleibt power-profiles-daemon.
 		apt-get purge -y power-profiles-daemon
@@ -274,11 +293,11 @@ if [ "$1" = "--root-phase" ]; then
 	pakete="$pakete synaptic krita krita-l10n ubuntu-restricted-extras pidgin nfs-common language-pack-kde-de libdvd-pkg smartmontools unoconv mediathekview python3-axolotl python3-gnupg language-pack-de fonts-symbola vlc libxvidcore4 libfaac0t64 gnupg2 lutris dayon kate konsole element-desktop qpwgraph kasts meld pavucontrol"
 	remove="$remove casper"
 
-	step "# Entferne nicht benoetigte Pakete ..."
+	step "# $(L 'Entferne nicht benoetigte Pakete ...' 'Removing unneeded packages ...')"
 	nala purge -y $remove
 
 	# --- Fremd-Repositories -------------------------------------------------
-	step "# Richte Element- und Dayon-Repositories ein ..."
+	step "# $(L 'Richte Element- und Dayon-Repositories ein ...' 'Setting up the Element and Dayon repositories ...')"
 	cd /root/ || cd /
 	nala install -y wget apt-transport-https
 	wget -O /usr/share/keyrings/element-io-archive-keyring.gpg https://packages.element.io/debian/element-io-archive-keyring.gpg
@@ -290,14 +309,14 @@ if [ "$1" = "--root-phase" ]; then
 		add-apt-repository -y "$i"
 	done
 
-	step "# Fuehre System-Upgrade durch ..."
+	step "# $(L 'Fuehre System-Upgrade durch ...' 'Running the system upgrade ...')"
 	nala full-upgrade -y
-	step "# Installiere empfohlene Basis-Pakete ..."
+	step "# $(L 'Installiere empfohlene Basis-Pakete ...' 'Installing recommended base packages ...')"
 	# Microsoft-Schriften (ubuntu-restricted-extras): Lizenz vorab akzeptieren,
 	# sonst scheitert ttf-mscorefonts-installer ohne Rueckfrage
 	echo "ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true" | debconf-set-selections
 	nala install -y --no-install-recommends $paketerec
-	step "# Installiere ausgewaehlte Pakete (das kann dauern) ..."
+	step "# $(L 'Installiere ausgewaehlte Pakete (das kann dauern) ...' 'Installing the selected packages (this may take a while) ...')"
 	nala install -y $pakete
 	# mint-meta-codecs separat mit apt-get: es zieht libavcodec-extra, das libavcodec62
 	# ersetzt. apt-get loest diesen Tausch auf, nala bricht daran die ganze Liste ab.
@@ -326,14 +345,14 @@ if [ "$1" = "--root-phase" ]; then
 	fi
 
 	# --- Applikations-/Icon-/Bin-Dateien -----------------------------------
-	step "# Kopiere Anwendungsdateien ..."
+	step "# $(L 'Kopiere Anwendungsdateien ...' 'Copying application files ...')"
 	cp "$config"/usr/share/applications/* /usr/share/applications/ 2>/dev/null
 	cp "$config"/usr/share/icons/* /usr/share/icons/ 2>/dev/null
 	cp "$config"/usr/local/bin/* /usr/local/bin/ 2>/dev/null
 
 	update-alternatives --set x-terminal-emulator /usr/bin/konsole 2>/dev/null
 
-	step "# Konfiguriere libdvd-pkg ..."
+	step "# $(L 'Konfiguriere libdvd-pkg ...' 'Configuring libdvd-pkg ...')"
 	dpkg-reconfigure libdvd-pkg
 
 	if [ -n "$service" ]; then
@@ -342,7 +361,7 @@ if [ "$1" = "--root-phase" ]; then
 	nala install --fix-broken -y
 
 	# --- Auto-Update --------------------------------------------------------
-	step "# Aktiviere automatische Updates ..."
+	step "# $(L 'Aktiviere automatische Updates ...' 'Enabling automatic updates ...')"
 	if grep -q "Linux Mint" /etc/issue; then
 		mintupdate-automation upgrade enable
 		# Automatische Bereinigung: mintupdate-automation kennt "autoremove" unter Mint 27 nicht mehr
@@ -407,12 +426,12 @@ EOF
 
 	# --- Hardware-Probe -----------------------------------------------------
 	if [ "$opt_hwprobe" = 1 ]; then
-		step "# Fuehre anonyme Hardware-Probe durch ..."
+		step "# $(L 'Fuehre anonyme Hardware-Probe durch ...' 'Running the anonymous hardware probe ...')"
 		hw-probe -all -upload
 	fi
 	nala purge -y hw-probe
 
-	step "# Root-Phase abgeschlossen."
+	step "# $(L 'Root-Phase abgeschlossen.' 'Root phase finished.')"
 	exit 0
 fi
 
@@ -444,75 +463,77 @@ PYEOF
 
 # --- Vorbedingungen ---------------------------------------------------------
 if [ -z "$DISPLAY" ] && [ -z "$WAYLAND_DISPLAY" ]; then
-	echo "Dieses Skript benoetigt eine grafische Sitzung (kein DISPLAY gefunden)." >&2
+	echo "$(L 'Dieses Skript benoetigt eine grafische Sitzung (kein DISPLAY gefunden).' 'This script needs a graphical session (no DISPLAY found).')" >&2
 	exit 1
 fi
 
 if ! command -v zenity >/dev/null 2>&1; then
 	if command -v pkexec >/dev/null 2>&1; then
 		pkexec apt-get install -y zenity || {
-			echo "zenity konnte nicht installiert werden." >&2
+			echo "$(L 'zenity konnte nicht installiert werden.' 'zenity could not be installed.')" >&2
 			exit 1
 		}
 	else
-		echo "Weder zenity noch pkexec vorhanden - Abbruch." >&2
+		echo "$(L 'Weder zenity noch pkexec vorhanden - Abbruch.' 'Neither zenity nor pkexec available - aborting.')" >&2
 		exit 1
 	fi
 fi
 
 if ! command -v pkexec >/dev/null 2>&1; then
-	zenity --error --title="Fehlende Abhaengigkeit" \
-		--text="pkexec (Polkit) wird benoetigt, ist aber nicht installiert.\nBitte 'policykit-1' installieren."
+	zenity --error --title="$(L 'Fehlende Abhaengigkeit' 'Missing dependency')" \
+		--text="$(L "pkexec (Polkit) wird benoetigt, ist aber nicht installiert.\nBitte 'policykit-1' installieren." "pkexec (Polkit) is required but not installed.\nPlease install 'policykit-1'.")"
 	exit 1
 fi
 
 # --- Sprache / Pfade --------------------------------------------------------
+# DE = Systemsprache (fuer die Beschriftung der Nemo-Aktionen, passend zum
+# Nemo-Menue); die Sprache dieser Oberflaeche steuert UILANG (siehe oben).
 if grep -q de_ <<< "$LANG"; then DE=1; else DE=0; fi
 SCRIPTDIR="$(dirname "$SELF")"
 CONFIG="$SCRIPTDIR/download"
 INVOKING_USER="$(id -un)"
 
 if [ ! -d "$CONFIG" ]; then
-	zenity --error --title="Konfigurationsordner fehlt" \
-		--text="Der Ordner 'download' wurde neben dem Skript nicht gefunden:\n$CONFIG\n\nBitte das komplette Repository (inkl. 'download') entpacken."
+	zenity --error --title="$(L 'Konfigurationsordner fehlt' 'Configuration folder missing')" \
+		--text="$(L "Der Ordner 'download' wurde neben dem Skript nicht gefunden:" "The folder 'download' was not found next to the script:")\n$CONFIG\n\n$(L "Bitte das komplette Repository (inkl. 'download') entpacken." "Please extract the complete repository (including 'download').")"
 	exit 1
 fi
 
 # --- Begruessung ------------------------------------------------------------
 zenity --info --title="Linux Mint 27 Post-Installation" \
 	--width=460 \
-	--text="Willkommen!\n\nDieses Skript richtet ein frisch installiertes Linux Mint 27 (Adrien) ein.\n\nGleich waehlst du die gewuenschten Komponenten aus. Anschliessend wird einmalig das Administrator-Passwort abgefragt (pkexec), und die Installation laeuft in einem Fortschrittsfenster." || exit 0
+	--text="$(L 'Willkommen!\n\nDieses Skript richtet ein frisch installiertes Linux Mint 27 (Adrien) ein.\n\nGleich waehlst du die gewuenschten Komponenten aus. Anschliessend wird einmalig das Administrator-Passwort abgefragt (pkexec), und die Installation laeuft in einem Fortschrittsfenster.' 'Welcome!\n\nThis script sets up a freshly installed Linux Mint 27 (Adrien).\n\nNext you choose the components you want. Then the administrator password is requested once (pkexec), and the installation runs in a progress window.')" || exit 0
 
 # --- Versionspruefung -------------------------------------------------------
 . /etc/os-release
 if [ "$VERSION_CODENAME" != "adrien" ]; then
-	zenity --question --title="Warnung: Andere Version" \
+	zenity --question --title="$(L 'Warnung: Andere Version' 'Warning: different version')" \
 		--width=420 \
-		--text="Du benutzt offenbar kein Linux Mint 27 (Adrien).\n\nTrotzdem fortfahren?" || exit 0
+		--text="$(L 'Du benutzt offenbar kein Linux Mint 27 (Adrien).\n\nTrotzdem fortfahren?' 'You do not seem to be using Linux Mint 27 (Adrien).\n\nContinue anyway?')" || exit 0
 fi
 
 # --- Komponenten-Auswahl ----------------------------------------------------
 has() { case "|$1|" in *"|$2|"*) return 0;; *) return 1;; esac; }
 
 SEL=$(zenity --list --checklist \
-	--title="Komponenten auswaehlen" \
+	--title="$(L 'Komponenten auswaehlen' 'Select components')" \
 	--width=640 --height=560 \
-	--text="Waehle aus, was installiert/konfiguriert werden soll:" \
-	--column="Aktiv" --column="Kennung" --column="Beschreibung" \
+	--text="$(L 'Waehle aus, was installiert/konfiguriert werden soll:' 'Choose what should be installed/configured:')" \
+	--column="$(L 'Aktiv' 'Active')" --column="$(L 'Kennung' 'ID')" --column="$(L 'Beschreibung' 'Description')" \
 	--hide-column=2 --print-column=2 --separator="|" \
-	TRUE  writeconfigs     "Standard-Konfigurationsdateien in die Home-Verzeichnisse schreiben" \
-	FALSE kdeconnect       "KDE Connect (Zugriff von/auf das Handy)" \
-	FALSE thunderbird      "Thunderbird statt Evolution als Mail-Client verwenden" \
-	FALSE nextcloud        "Nextcloud Desktop Client (+ Nemo-Integration)" \
-	FALSE hplip            "HP-Drucker: Fuellstand abfragen (hplip-gui)" \
-	FALSE mangohud         "MangoHud (FPS-/Performance-Overlay)" \
-	FALSE gaming           "Gaming auf AMD/Intel (aktuelle Mesa-Treiber, kisak-PPA)" \
-	FALSE vivaldi          "Vivaldi Browser (Chromium-basiert)" \
-	FALSE gajim            "Gajim (XMPP) + Plugins" \
-	FALSE gajim_autostart  "Gajim fuer alle Nutzer automatisch starten" \
-	FALSE roger            "Roger Router (Fritz!Box, ehem. ffgtk)" \
-	FALSE laptop           "Laptop: Akkulaufzeit erhoehen (TLP + TLPUI)" \
-	TRUE  hwprobe          "Am Ende anonyme Hardware-Probe an linux-hardware.org senden")
+	TRUE  writeconfigs     "$(L 'Standard-Konfigurationsdateien in die Home-Verzeichnisse schreiben' 'Write the default configuration files to the home folders')" \
+	FALSE kdeconnect       "$(L 'KDE Connect (Zugriff von/auf das Handy)' 'KDE Connect (access from/to your phone)')" \
+	FALSE thunderbird      "$(L 'Thunderbird statt Evolution als Mail-Client verwenden' 'Use Thunderbird instead of Evolution as mail client')" \
+	FALSE nextcloud        "$(L 'Nextcloud Desktop Client (+ Nemo-Integration)' 'Nextcloud desktop client (+ Nemo integration)')" \
+	FALSE hplip            "$(L 'HP-Drucker: Fuellstand abfragen (hplip-gui)' 'HP printers: check ink/toner levels (hplip-gui)')" \
+	FALSE mangohud         "$(L 'MangoHud (FPS-/Performance-Overlay)' 'MangoHud (FPS/performance overlay)')" \
+	FALSE gaming           "$(L 'Gaming auf AMD/Intel (aktuelle Mesa-Treiber, kisak-PPA)' 'Gaming on AMD/Intel (current Mesa drivers, kisak PPA)')" \
+	FALSE vivaldi          "$(L 'Vivaldi Browser (Chromium-basiert)' 'Vivaldi browser (Chromium-based)')" \
+	FALSE gajim            "Gajim (XMPP)" \
+	FALSE gajim_autostart  "$(L 'Gajim fuer alle Nutzer automatisch starten' 'Start Gajim automatically for all users')" \
+	FALSE roger            "$(L 'Roger Router (Fritz!Box, ehem. ffgtk)' 'Roger Router (Fritz!Box, formerly ffgtk)')" \
+	FALSE laptop           "$(L 'Laptop: Akkulaufzeit erhoehen (TLP + TLPUI)' 'Laptop: improve battery life (TLP + TLPUI)')" \
+	TRUE  hwprobe          "$(L 'Am Ende anonyme Hardware-Probe an linux-hardware.org senden' 'At the end, send an anonymous hardware probe to linux-hardware.org')")
 
 # Abbruch (Cancel) -> beenden
 [ $? -ne 0 ] && exit 0
@@ -553,14 +574,14 @@ if [ "$opt_writeconfigs" = 1 ]; then
 	[ -e "$HOME/.config/google-chrome" ]       && OWLIST+=(FALSE ow_chrome   "Google Chrome (~/.config/google-chrome)")
 	[ -e "$HOME/.config/vivaldi" ]             && OWLIST+=(FALSE ow_vivaldi  "Vivaldi (~/.config/vivaldi)")
 	[ -e "$HOME/.config/gajim" ]               && OWLIST+=(FALSE ow_gajim    "Gajim (~/.config/gajim)")
-	[ -e "$HOME/.config/nemo/actions-tree.json" ] && OWLIST+=(FALSE ow_nemo  "Nemo-Actions (~/.config/nemo/actions-tree.json)")
-	spices_unveraendert "$HOME/.config/cinnamon/spices" || OWLIST+=(FALSE ow_cinnamon "Cinnamon-Spices (~/.config/cinnamon/spices)")
+	[ -e "$HOME/.config/nemo/actions-tree.json" ] && OWLIST+=(FALSE ow_nemo  "$(L 'Nemo-Aktionen' 'Nemo actions') (~/.config/nemo/actions-tree.json)")
+	spices_unveraendert "$HOME/.config/cinnamon/spices" || OWLIST+=(FALSE ow_cinnamon "$(L 'Cinnamon-Spices (Applet-Einstellungen)' 'Cinnamon spices (applet settings)') (~/.config/cinnamon/spices)")
 	if [ ${#OWLIST[@]} -gt 0 ]; then
 		OW=$(zenity --list --checklist \
-			--title="Vorhandene Konfigurationen ueberschreiben?" \
+			--title="$(L 'Vorhandene Konfigurationen ueberschreiben?' 'Overwrite existing configurations?')" \
 			--width=600 --height=420 \
-			--text="Diese Konfigurationen existieren bereits.\nWelche duerfen ueberschrieben werden?\n(Nicht angehakt = vorhandene bleiben erhalten)" \
-			--column="Ueberschreiben" --column="Kennung" --column="Beschreibung" \
+			--text="$(L 'Diese Konfigurationen existieren bereits.\nWelche duerfen ueberschrieben werden?\n(Nicht angehakt = vorhandene bleiben erhalten)' 'These configurations already exist.\nWhich ones may be overwritten?\n(Not ticked = the existing ones are kept)')" \
+			--column="$(L 'Ueberschreiben' 'Overwrite')" --column="$(L 'Kennung' 'ID')" --column="$(L 'Beschreibung' 'Description')" \
 			--hide-column=2 --print-column=2 --separator="|" \
 			"${OWLIST[@]}")
 		# Abbrechen -> Skript beenden (noch nichts veraendert)
@@ -580,23 +601,23 @@ opt_layout=ubuntumate
 if [ "$opt_writeconfigs" = 1 ] && { spices_unveraendert "$HOME/.config/cinnamon/spices" || [ "$opt_ow_cinnamon" = 1 ]; }; then
 	# Auswahl mit eingebetteten Vorschaubildern (GTK); Doppelklick oeffnet ein Bild.
 	# Exit 0 = gewaehlt, 1 = abgebrochen, sonst Ersatzdialog mit zenity.
-	L=$(python3 "$CONFIG/layout/layout-auswahl.py" "$CONFIG/layout" ubuntumate)
+	LAYOUT=$(python3 "$CONFIG/layout/layout-auswahl.py" "$CONFIG/layout" ubuntumate "$UILANG")
 	lrc=$?
 	[ "$lrc" -eq 1 ] && exit 0
 	if [ "$lrc" -ne 0 ]; then
 		for bild in "$CONFIG/layout/ubuntumate.png" "$CONFIG/layout/windows.png"; do
 			[ -f "$bild" ] && xdg-open "$bild" >/dev/null 2>&1 &
 		done
-		L=$(zenity --list --radiolist --width=760 --height=300 \
-			--title="Aussehen waehlen" \
-			--text="Welches Aussehen soll Cinnamon bekommen?\n(Die Vorschaubilder wurden in der Bildanzeige geoeffnet.)" \
-			--column="" --column="Kennung" --column="Aussehen" --column="Was ist anders?" \
+		LAYOUT=$(zenity --list --radiolist --width=760 --height=300 \
+			--title="$(L 'Aussehen waehlen' 'Choose layout')" \
+			--text="$(L 'Welches Aussehen soll Cinnamon bekommen?\n(Die Vorschaubilder wurden in der Bildanzeige geoeffnet.)' 'Which layout should Cinnamon use?\n(The preview images were opened in the image viewer.)')" \
+			--column="" --column="$(L 'Kennung' 'ID')" --column="$(L 'Aussehen' 'Layout')" --column="$(L 'Was ist anders?' 'What is different?')" \
 			--hide-column=2 --print-column=2 \
-			TRUE  ubuntumate "Ubuntu MATE" "Zwei Leisten: oben Startmenue, Starter, Infobereich, Uhr; unten Fensterliste und Arbeitsflaechen." \
-			FALSE windows    "Windows"     "Eine Leiste unten wie die Windows-Taskleiste: links Startmenue, daneben offene Fenster, rechts Infobereich und Uhr.")
+			TRUE  ubuntumate "Ubuntu MATE" "$(L 'Zwei Leisten: oben Startmenue, Starter, Infobereich, Uhr; unten Fensterliste und Arbeitsflaechen.' 'Two panels: top with start menu, launchers, system tray, clock; bottom with window list and workspaces.')" \
+			FALSE windows    "Windows"     "$(L 'Eine Leiste unten wie die Windows-Taskleiste: links Startmenue, daneben offene Fenster, rechts Infobereich und Uhr.' 'One panel at the bottom like the Windows taskbar: start menu on the left, open windows next to it, system tray and clock on the right.')")
 		[ $? -ne 0 ] && exit 0
 	fi
-	[ "$L" = windows ] && opt_layout=windows
+	[ "$LAYOUT" = windows ] && opt_layout=windows
 fi
 
 CHOICES="$(mktemp --tmpdir mint-setup-choices.XXXXXX)"
@@ -605,6 +626,7 @@ LOG="$HOME/mint27-installation-$(date +%Y-%m-%d_%H-%M-%S).txt"
 {
 	echo "CONFIG=$(printf '%q' "$CONFIG")"
 	echo "DE=$DE"
+	echo "UILANG=$UILANG"
 	for v in opt_writeconfigs opt_kdeconnect opt_thunderbird opt_nextcloud \
 		opt_hplip opt_mangohud opt_gaming opt_vivaldi opt_gajim \
 		opt_gajim_autostart opt_roger opt_laptop opt_hwprobe \
@@ -623,7 +645,7 @@ trap 'rm -f "$CHOICES" "$RCFILE" "$ABORTFLAG"' EXIT
 # Benutzer-Phase: dconf/Konfiguration in der aktuellen User-Sitzung
 # ---------------------------------------------------------------------------
 user_phase() {
-	step "# Uebernehme Cinnamon-/Nemo-Einstellungen ..."
+	step "# $(L 'Uebernehme Cinnamon-/Nemo-Einstellungen ...' 'Applying Cinnamon/Nemo settings ...')"
 	if [ "$opt_writeconfigs" = 1 ]; then
 		spicesdir="$HOME/.config/cinnamon/spices"
 		if spices_unveraendert "$spicesdir" || [ "$opt_ow_cinnamon" = 1 ]; then
@@ -639,7 +661,7 @@ user_phase() {
 		fi
 	fi
 
-	step "# Setze Terminal, Theme, Tastenkuerzel ..."
+	step "# $(L 'Setze Terminal, Theme, Tastenkuerzel ...' 'Setting terminal, theme and keyboard shortcuts ...')"
 	dconf write /org/cinnamon/desktop/applications/terminal/exec "'konsole'"
 	dconf load /org/cinnamon/desktop/peripherals/touchpad/ < "$CONFIG/dconf/touchpad.conf"
 	dconf load /org/nemo/desktop/                          < "$CONFIG/dconf/desktop.conf"
@@ -651,7 +673,7 @@ user_phase() {
 	if grep -q "Linux Mint" /etc/issue; then
 		dconf load /com/linuxmint/updates/ < "$CONFIG/dconf/linuxmint-updates.conf"
 	fi
-	step "# Benutzer-Einstellungen abgeschlossen."
+	step "# $(L 'Benutzer-Einstellungen abgeschlossen.' 'User settings finished.')"
 }
 
 # ---------------------------------------------------------------------------
@@ -664,7 +686,7 @@ user_phase() {
 #    stoppt die Installation auf Wunsch nach dem aktuellen Schritt
 # ---------------------------------------------------------------------------
 {
-	echo "==> Warte auf Administrator-Passwort (pkexec) ..."
+	echo "==> $(L 'Warte auf Administrator-Passwort (pkexec) ...' 'Waiting for the administrator password (pkexec) ...')"
 	pkexec bash "$SELF" --root-phase "$CHOICES" 2>&1
 	rc=$?
 	echo "$rc" > "$RCFILE"
@@ -673,10 +695,10 @@ user_phase() {
 		urc=$?
 		[ "$urc" -ne 0 ] && echo "$urc" > "$RCFILE"
 		echo
-		echo "==> FERTIG. Dieses Fenster kann mit OK geschlossen werden."
+		echo "==> $(L 'FERTIG. Dieses Fenster kann mit OK geschlossen werden.' 'DONE. You can close this window with OK.')"
 	else
 		echo
-		echo "==> Root-Phase endete mit Code $rc. Siehe Ausgabe oben."
+		echo "==> $(L 'Root-Phase endete mit Code' 'Root phase ended with code') $rc. $(L 'Siehe Ausgabe oben.' 'See the output above.')"
 	fi
 } 2>&1 | sed -u -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r/\n/g' -e 's/^# /==> /' > "$LOG" &
 WORKPID=$!
@@ -686,13 +708,13 @@ WORKPID=$!
 while :; do
 	tail -n +1 -f --pid="$WORKPID" "$LOG" 2>/dev/null \
 	  | zenity --text-info --auto-scroll \
-		--title="Installation laeuft – Terminalausgabe" \
+		--title="$(L 'Installation laeuft – Terminalausgabe' 'Installation running – terminal output')" \
 		--width=900 --height=600 \
 		--font="Monospace 9"
 	kill -0 "$WORKPID" 2>/dev/null || break
-	if zenity --question --width=480 --title="Installation abbrechen?" \
-		--ok-label="Abbrechen" --cancel-label="Weiter anzeigen" \
-		--text="Die Installation laeuft noch.\n\nBei Abbruch stoppt sie nach dem aktuellen Schritt. Ein gerade laufender Paketvorgang wird noch zu Ende gefuehrt, damit das System nicht halb installiert zurueckbleibt."; then
+	if zenity --question --width=480 --title="$(L 'Installation abbrechen?' 'Cancel installation?')" \
+		--ok-label="$(L 'Abbrechen' 'Cancel')" --cancel-label="$(L 'Weiter anzeigen' 'Keep showing')" \
+		--text="$(L 'Die Installation laeuft noch.\n\nBei Abbruch stoppt sie nach dem aktuellen Schritt. Ein gerade laufender Paketvorgang wird noch zu Ende gefuehrt, damit das System nicht halb installiert zurueckbleibt.' 'The installation is still running.\n\nIf you cancel, it stops after the current step. A package operation that is already running is finished first, so the system is not left half installed.')"; then
 		touch "$ABORTFLAG"
 	fi
 done
@@ -703,24 +725,24 @@ RC="${RC:-1}"
 
 # --- Abschluss --------------------------------------------------------------
 if [ "$RC" -eq 126 ]; then
-	zenity --warning --width=420 --title="Abgebrochen" \
-		--text="Die Passwortabfrage wurde abgebrochen.\nEs wurde nichts veraendert."
+	zenity --warning --width=420 --title="$(L 'Abgebrochen' 'Cancelled')" \
+		--text="$(L 'Die Passwortabfrage wurde abgebrochen.\nEs wurde nichts veraendert.' 'The password prompt was cancelled.\nNothing was changed.')"
 	exit 0
 fi
 if [ "$RC" -eq 130 ]; then
-	zenity --warning --width=480 --title="Abgebrochen" \
-		--text="Die Installation wurde auf Wunsch abgebrochen.\n\nBereits erledigte Schritte bleiben bestehen. Das Log liegt unter:\n$LOG"
+	zenity --warning --width=480 --title="$(L 'Abgebrochen' 'Cancelled')" \
+		--text="$(L 'Die Installation wurde auf Wunsch abgebrochen.\n\nBereits erledigte Schritte bleiben bestehen. Das Log liegt unter:' 'The installation was cancelled as requested.\n\nSteps already completed remain in place. The log is at:')\n$LOG"
 	exit 130
 fi
 if [ "$RC" -ne 0 ]; then
 	zenity --error --width=520 \
-		--title="Fehler waehrend der Installation" \
-		--text="Die privilegierte Installationsphase endete mit Fehlercode $RC.\n\nDas vollstaendige Log liegt unter:\n$LOG"
+		--title="$(L 'Fehler waehrend der Installation' 'Error during installation')" \
+		--text="$(L 'Die privilegierte Installationsphase endete mit Fehlercode' 'The privileged installation phase ended with error code') $RC.\n\n$(L 'Das vollstaendige Log liegt unter:' 'The complete log is at:')\n$LOG"
 	exit "$RC"
 fi
 
 zenity --info --width=460 \
-	--title="Fertig" \
-	--text="Die Installation ist abgeschlossen.\n\nEin Neustart wird empfohlen, damit alle Einstellungen (Theme, Cinnamon, Auto-Updates) wirksam werden.\n\nLog: $LOG"
+	--title="$(L 'Fertig' 'Done')" \
+	--text="$(L 'Die Installation ist abgeschlossen.\n\nEin Neustart wird empfohlen, damit alle Einstellungen (Theme, Cinnamon, Auto-Updates) wirksam werden.' 'The installation is complete.\n\nA restart is recommended so that all settings (theme, Cinnamon, automatic updates) take effect.')\n\nLog: $LOG"
 
 exit 0

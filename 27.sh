@@ -1,4 +1,21 @@
 #!/bin/bash
+# Sprache der Ausgaben: --lang de|en, sonst UILANG aus der Umgebung,
+# sonst Systemsprache (de_* = Deutsch, alles andere Englisch).
+# L "deutscher Text" "english text" gibt den Text in dieser Sprache aus.
+args=("$@")
+for ((n=0; n<${#args[@]}; n++)); do
+	case "${args[n]}" in
+		--lang=*) UILANG="${args[n]#--lang=}" ;;
+		--lang)   UILANG="${args[n+1]}" ;;
+	esac
+done
+case "$UILANG" in
+	de|en) ;;
+	*) case "${LC_ALL:-${LC_MESSAGES:-$LANG}}" in de*) UILANG=de ;; *) UILANG=en ;; esac ;;
+esac
+export UILANG
+L() { if [ "$UILANG" = de ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+
 # Das Skript braucht ein Terminal (Fragen per read, sudo-Passwort).
 # Per Doppelklick ohne Terminal gestartet -> in einem Terminal neu starten.
 if [ ! -t 0 ]
@@ -7,7 +24,7 @@ then
 	do
 		command -v $term >/dev/null 2>&1 && exec $term -e bash "$(readlink -f "$0")" "$@"
 	done
-	echo "Bitte das Skript in einem Terminal starten: ./27.sh" >&2
+	echo "$(L 'Bitte das Skript in einem Terminal starten: ./27.sh' 'Please run the script in a terminal: ./27.sh')" >&2
 	exit 1
 fi
 # sudo-Passwort einmal vorab abfragen, solange Ein-/Ausgabe noch direkt am
@@ -19,7 +36,7 @@ sudo -v || exit 1
 # (ANSI-Farbcodes entfernt, \r von Fortschrittsbalken als Zeilenumbruch)
 LOG="$HOME/mint27-installation-$(date +%Y-%m-%d_%H-%M-%S).txt"
 exec > >(tee >(sed -u -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r/\n/g' >> "$LOG")) 2>&1
-echo "Terminalausgabe wird gespeichert in: $LOG"
+echo "$(L 'Terminalausgabe wird gespeichert in:' 'Terminal output is saved to:') $LOG"
 
 # Prueft, ob ~/.config/cinnamon/spices noch dem Auslieferungszustand entspricht:
 # fehlt das Verzeichnis oder hat in allen Applet-Einstellungen jeder Wert
@@ -67,7 +84,7 @@ then
 		grep -q ftp.uni-mainz.de $SRC || sudo sed -i "s|^URIs: http://archive.ubuntu.com/ubuntu$|URIs: $UBUM http://archive.ubuntu.com/ubuntu|" $SRC
 	fi
 else
-	echo "$SRC nicht gefunden - Mirrors werden nicht eingetragen."
+	echo "$SRC $(L 'nicht gefunden - Mirrors werden nicht eingetragen.' 'not found - mirrors are not added.')"
 fi
 sudo apt-get update
 sudo apt -y install nala
@@ -77,9 +94,9 @@ sudo nala full-upgrade -y
 export DEBIAN_FRONTEND=noninteractive
 if [ "$MINT_CODENAME" != "adrien" ]
 then 
-	read -p "Du benutzt kein Linux Mint der Version 27 (Adrien)! Wenn du das Script trotzdem fortsetzen möchtest drücke j!"
+	read -p "$(L 'Du benutzt kein Linux Mint der Version 27 (Adrien)! Wenn du das Skript trotzdem fortsetzen möchtest, drücke j!' 'You are not using Linux Mint 27 (Adrien)! If you want to continue anyway, press y!')"
 	echo    # (optional) move to a new line
-	if [[ ! $REPLY =~ ^[Jj]$ ]]
+	if [[ ! $REPLY =~ ^[JjYy]$ ]]
 	then
     		exit 1
 	fi
@@ -91,8 +108,8 @@ elif [ $(uname -m) = i686 ]
 then
 	Bit=32
 else
-	echo "Konnte weder eine 32 Bit, noch eine 64 Bit Version vorfinden!"
-	echo "Breche ab!"
+	echo "$(L 'Konnte weder eine 32-Bit- noch eine 64-Bit-Version vorfinden!' 'Could find neither a 32-bit nor a 64-bit system!')"
+	echo "$(L 'Breche ab!' 'Aborting!')"
 	exit 1
 fi
 
@@ -100,9 +117,9 @@ fi
 verzeichnis=$(pwd)
 config=$(pwd)/download
 
-read -p "Soll das Programm KDE-Connect-Monitor (Zugriff von und aufs Handy) installiert werden? Dann drücke j!"
+read -p "$(L 'Soll das Programm KDE Connect (Zugriff von und aufs Handy) installiert werden? Dann drücke j!' 'Do you want to install KDE Connect (access from and to your phone)? Then press y!')"
 #echo    # (optional) move to a new line
-if [[ $REPLY =~ ^[Jj]$ ]]
+if [[ $REPLY =~ ^[JjYy]$ ]]
 then
 	pakete=`echo "$pakete kdeconnect"`
 	if [ -f "/usr/bin/cinnamon" ] 
@@ -111,14 +128,8 @@ then
 	fi
 fi
 
-if grep de_ <<< $LANG
-then
-	string="Soll statt Evolution Thunderbird genutzt werden? Dann drücke j!"
-else
-	string="Do you want to use Thunderbird instead of Evolution? Then press j!"
-fi
-read -p "$string"
-if [[ ! $REPLY =~ ^[Jj]$ ]]
+read -p "$(L 'Soll statt Evolution Thunderbird genutzt werden? Dann drücke j!' 'Do you want to use Thunderbird instead of Evolution? Then press y!')"
+if [[ ! $REPLY =~ ^[JjYy]$ ]]
 then
 	pakete=`echo "$pakete evolution"`
 	remove=`echo "$remove thunderbird*"`
@@ -135,14 +146,8 @@ fi
 	sudo cp -rf $config/etc/xdg/mimeapps.list  /etc/xdg/mimeapps.list 
 
 #Kopiere bei Bedarf Firefox, Chromium und gajim Einstellungen
-if grep de_ <<< $LANG
-then
-	string="Sollen Standard-Konfigurationsdateien ins Home-Verzeichnis geschrieben werden? Dann drücke j!"
-else
-	string="Shall default configfiles be written in the Home Folder? Then press j!"
-fi
-read -p "$string"
-if [[ $REPLY =~ ^[Jj]$ ]]
+read -p "$(L 'Sollen Standard-Konfigurationsdateien ins Home-Verzeichnis geschrieben werden? Dann drücke j!' 'Do you want to write the default configuration files to the home folder? Then press y!')"
+if [[ $REPLY =~ ^[JjYy]$ ]]
 then
 	
 for i in $(ls /home); do
@@ -179,11 +184,11 @@ then
 	declare file=/home/$i/.config/nemo/actions-tree.json
 	if [ -f $file ] 
 	then
-		read -p "Die Datei .config/nemo/actions-tree.json existiert schon, soll sie überschrieben werden? Dann drücke j!"
+		read -p "$(L 'Die Datei .config/nemo/actions-tree.json existiert schon, soll sie überschrieben werden? Dann drücke j!' 'The file .config/nemo/actions-tree.json already exists, do you want to overwrite it? Then press y!')"
 	#	echo    # (optional) move to a new line
-		if [[ ! $REPLY =~ ^[Jj]$ ]]
+		if [[ ! $REPLY =~ ^[JjYy]$ ]]
 		then
-			echo "kopiere .config/nemo/actions-tree.json nicht"
+			echo "$(L 'kopiere .config/nemo/actions-tree.json nicht' 'not copying .config/nemo/actions-tree.json')"
 		else
 		    overwriteNemo=true
 		    sudo rm -f $file
@@ -194,7 +199,7 @@ then
 		#echo $dir
 		sudo mkdir -p /home/$i/.config/nemo/
 		sudo cp -f $config/.config/nemo/actions-tree.json /home/$i/.config/nemo/
-		if ! grep de_ <<< $LANG
+		if ! grep -q de_ <<< "$LANG"
 		then
 			sed -i -e 's/Senden an/send to/g' /home/$i/.config/nemo/actions-tree.json
 		fi
@@ -205,11 +210,11 @@ then
 	declare dir=/home/$i/.config/gajim
 	if [ -d $dir ] 
 	then
-		read -p "Das Verzeichnis .config/gajim existiert schon, soll es überschrieben werden? Dann drücke j!"
+		read -p "$(L "Das Verzeichnis .config/gajim existiert schon, soll es überschrieben werden? Dann drücke j!" "The folder .config/gajim already exists, do you want to overwrite it? Then press y!")"
 	#	echo    # (optional) move to a new line
-		if [[ ! $REPLY =~ ^[Jj]$ ]]
+		if [[ ! $REPLY =~ ^[JjYy]$ ]]
 		then
-			echo "kopiere gajim nicht"
+			echo "$(L 'kopiere gajim nicht' 'not copying gajim')"
 		else
 		    overwriteGajim=true
 		    sudo rm -rf /home/$i/.config/gajim
@@ -226,11 +231,11 @@ then
 	declare dir=/home/$i/.config/google-chrome
 	if [ -d $dir ] 
 	then
-		read -p "Das Verzeichnis .config/google-chrome existiert schon, soll es überschrieben werden? Dann drücke j!"
+		read -p "$(L "Das Verzeichnis .config/google-chrome existiert schon, soll es überschrieben werden? Dann drücke j!" "The folder .config/google-chrome already exists, do you want to overwrite it? Then press y!")"
 	#	echo    # (optional) move to a new line
-		if [[ ! $REPLY =~ ^[Jj]$ ]]
+		if [[ ! $REPLY =~ ^[JjYy]$ ]]
 		then
-			echo "kopiere Google Chrome nicht"
+			echo "$(L 'kopiere Google Chrome nicht' 'not copying Google Chrome')"
 		else
 		    overwriteChrome=true
 		    sudo rm -rf /home/$i/.config/google-chrome
@@ -247,11 +252,11 @@ then
 	declare dir=/home/$i/.config/vivaldi
 	if [ -d $dir ] 
 	then
-		read -p "Das Verzeichnis .config/vivaldi existiert schon, soll es überschrieben werden? Dann drücke j!"
+		read -p "$(L "Das Verzeichnis .config/vivaldi existiert schon, soll es überschrieben werden? Dann drücke j!" "The folder .config/vivaldi already exists, do you want to overwrite it? Then press y!")"
 	#	echo    # (optional) move to a new line
-		if [[ ! $REPLY =~ ^[Jj]$ ]]
+		if [[ ! $REPLY =~ ^[JjYy]$ ]]
 		then
-			echo "kopiere Vivaldi nicht"
+			echo "$(L 'kopiere Vivaldi nicht' 'not copying Vivaldi')"
 		else
 		    overwriteChrome=true
 		    sudo rm -rf /home/$i/.config/vivaldi
@@ -274,11 +279,11 @@ then
 	overwriteFirefox=false
 	if [ -d $ffziel ]
 	then
-		read -p "Das Firefox-Profil ($ffziel) existiert schon, soll es überschrieben werden? Dann drücke j!"
+		read -p "$(L "Das Firefox-Profil ($ffziel) existiert schon, soll es überschrieben werden? Dann drücke j!" "The Firefox profile ($ffziel) already exists, do you want to overwrite it? Then press y!")"
 		echo    # (optional) move to a new line
-		if [[ ! $REPLY =~ ^[Jj]$ ]]
+		if [[ ! $REPLY =~ ^[JjYy]$ ]]
 		then
-			echo "kopiere Firefox nicht"
+			echo "$(L 'kopiere Firefox nicht' 'not copying Firefox')"
 		else
 		    overwriteFirefox=true
 		    sudo rm -rf $ffziel
@@ -315,11 +320,11 @@ then
 	then
 		spicesFrisch=true
 	else
-		read -p "Das Verzeichnis .config/cinnamon/spices existiert schon, soll es überschrieben werden? Dann drücke j!"
+		read -p "$(L "Das Verzeichnis .config/cinnamon/spices existiert schon, soll es überschrieben werden? Dann drücke j!" "The folder .config/cinnamon/spices already exists, do you want to overwrite it? Then press y!")"
 	#	echo    # (optional) move to a new line
-		if [[ ! $REPLY =~ ^[Jj]$ ]]
+		if [[ ! $REPLY =~ ^[JjYy]$ ]]
 		then
-			echo "kopiere .config/cinnamon/spices nicht"
+			echo "$(L 'kopiere .config/cinnamon/spices nicht' 'not copying .config/cinnamon/spices')"
 		else
 		    overwriteCinnamon=true
 		    rm -rf $dir
@@ -334,20 +339,20 @@ then
 		# Aussehen waehlen: im grafischen Dialog mit Vorschaubildern,
 		# ohne Display (oder bei Fehler) im Terminal
 		layout=""
-		auswahl=$(python3 $config/layout/layout-auswahl.py $config/layout ubuntumate 2>/dev/null)
+		auswahl=$(python3 $config/layout/layout-auswahl.py $config/layout ubuntumate $UILANG 2>/dev/null)
 		case $? in
 			0) [ "$auswahl" = windows ] && layout=2 || layout=1 ;;
-			1) layout=1; echo "Auswahl abgebrochen - verwende Ubuntu MATE" ;;
+			1) layout=1; echo "$(L 'Auswahl abgebrochen - verwende Ubuntu MATE' 'Selection cancelled - using Ubuntu MATE')" ;;
 		esac
 		if [ -z "$layout" ]
 		then
 			echo
-			echo "Welches Aussehen soll Cinnamon bekommen? (Vorschaubilder: $config/layout/)"
-			echo " 1) Ubuntu MATE: zwei Leisten. Oben Startmenue, Programmstarter, Infobereich und Uhr;"
-			echo "    unten Fensterliste und Arbeitsflaechen-Umschalter."
-			echo " 2) Windows:     eine Leiste unten wie die Windows-Taskleiste: links Startmenue,"
-			echo "    daneben die offenen Fenster, rechts Infobereich und Uhr."
-			read -p "Bitte 1 oder 2 eingeben (Standard 1): " layout
+			echo "$(L 'Welches Aussehen soll Cinnamon bekommen? (Vorschaubilder:' 'Which layout should Cinnamon use? (preview images:') $config/layout/)"
+			echo "$(L ' 1) Ubuntu MATE: zwei Leisten. Oben Startmenü, Programmstarter, Infobereich und Uhr;' ' 1) Ubuntu MATE: two panels. Top: start menu, launchers, system tray and clock;')"
+			echo "$(L '    unten Fensterliste und Arbeitsflächen-Umschalter.' '    bottom: window list and workspace switcher.')"
+			echo "$(L ' 2) Windows:     eine Leiste unten wie die Windows-Taskleiste: links Startmenü,' ' 2) Windows:     one panel at the bottom like the Windows taskbar: start menu on the left,')"
+			echo "$(L '    daneben die offenen Fenster, rechts Infobereich und Uhr.' '    open windows next to it, system tray and clock on the right.')"
+			read -p "$(L 'Bitte 1 oder 2 eingeben (Standard 1): ' 'Please enter 1 or 2 (default 1): ')" layout
 		fi
 		if [ "$layout" = 2 ]
 		then
@@ -360,61 +365,42 @@ then
 fi
 
 #Nextcloud Desktop Client
-if grep de_ <<< $LANG
-then
-	string="Soll der Nextcloud Desktop Client installiert werden? Dann drücke j!"
-else
-	string="Do you want to install the nextcloud desktop client? Then press j!"
-fi
-read -p "$string"
+read -p "$(L 'Soll der Nextcloud Desktop Client installiert werden? Dann drücke j!' 'Do you want to install the Nextcloud desktop client? Then press y!')"
 echo    # (optional) move to a new line
-if [[ $REPLY =~ ^[Jj]$ ]]
+if [[ $REPLY =~ ^[JjYy]$ ]]
 then
 	pakete=`echo "$pakete nextcloud-desktop nemo-nextcloud"`
 fi
 
 #HP-lip gui
-if grep de_ <<< $LANG
-then
-	string="Möchtest du den Füllstand einens HP Druckers abfragen könn
-en? Dann drücke j!"
-else
-	string="Do you want to control the printer ink or toner levels of a HP printer? Then press j!"
-fi
-read -p "$string"
+read -p "$(L 'Möchtest du den Tinten- oder Tonerstand eines HP-Druckers abfragen können? Dann drücke j!' 'Do you want to check the ink or toner levels of an HP printer? Then press y!')"
 echo    # (optional) move to a new line
-if [[ $REPLY =~ ^[Jj]$ ]]
+if [[ $REPLY =~ ^[JjYy]$ ]]
 then
 	pakete=`echo "$pakete hplip-gui"`
 fi
 
 #MangoHud
-if grep de_ <<< $LANG
-then
-	string="Möchtest du MangoHud installieren? Dann drücke j!"
-else
-	string="Do you want install MangoHud? Then press j!"
-fi
-read -p "$string"
+read -p "$(L 'Möchtest du MangoHud installieren? Dann drücke j!' 'Do you want to install MangoHud? Then press y!')"
 echo    # (optional) move to a new line
-if [[ $REPLY =~ ^[Jj]$ ]]
+if [[ $REPLY =~ ^[JjYy]$ ]]
 then
 	pakete=`echo "$pakete mangohud"`
 fi
 
 #Gaming on AMD/Intel
-read -p "Möchtest du Games spielen und hast eine AMD/Intel Grafikkarte? Dann drücke j!"
+read -p "$(L 'Möchtest du Spiele spielen und hast eine AMD-/Intel-Grafikkarte? Dann drücke j!' 'Do you want to play games and have an AMD/Intel graphics card? Then press y!')"
 echo    # (optional) move to a new line
-if [[ $REPLY =~ ^[Jj]$ ]]
+if [[ $REPLY =~ ^[JjYy]$ ]]
 then
   sudo add-apt-repository -y ppa:kisak/kisak-mesa
 	pakete=`echo "$pakete mesa-vulkan-drivers mesa-vulkan-drivers:i386"`
 fi
 
 #Vivaldi (Chromium based Browser)
-read -p "Soll Vivaldi (Chromium based Browser) installiert werden? Dann drücke j!"
+read -p "$(L 'Soll Vivaldi (Chromium-basierter Browser) installiert werden? Dann drücke j!' 'Do you want to install Vivaldi (Chromium-based browser)? Then press y!')"
 echo    # (optional) move to a new line
-if [[ $REPLY =~ ^[Jj]$ ]]
+if [[ $REPLY =~ ^[JjYy]$ ]]
 then
 	wget -qO- https://repo.vivaldi.com/archive/linux_signing_key.pub | gpg --dearmor | sudo dd of=/usr/share/keyrings/vivaldi-browser.gpg    
     echo "deb [signed-by=/usr/share/keyrings/vivaldi-browser.gpg arch=$(dpkg --print-architecture)] https://repo.vivaldi.com/archive/deb/ stable main" | sudo dd of=/etc/apt/sources.list.d/vivaldi-archive.list
@@ -422,14 +408,14 @@ then
 fi
 
 #gajim
-read -p "Do you want to install gajim? Then press y!"
+read -p "$(L 'Soll Gajim installiert werden? Dann drücke j!' 'Do you want to install Gajim? Then press y!')"
 #echo    # (optional) move to a new line
-if [[ $REPLY =~ ^[Jj]$ ]]
+if [[ $REPLY =~ ^[JjYy]$ ]]
 then
 	pakete=`echo "$pakete gajim"`
-	read -p "Soll gajim für alle User automatisch gestartet werden? Dann drücke j!"
+	read -p "$(L 'Soll Gajim für alle Benutzer automatisch gestartet werden? Dann drücke j!' 'Do you want Gajim to start automatically for all users? Then press y!')"
     #echo    # (optional) move to a new line
-    if [[ $REPLY =~ ^[Jj]$ ]]
+    if [[ $REPLY =~ ^[JjYy]$ ]]
     then
 		if [ ! -f /etc/xdg/autostart/gajim.desktop ] 
 		then
@@ -457,22 +443,23 @@ Pin: release o=LP-PPA-jokergermany
 Pin-Priority: 600
 ' | sudo tee /etc/apt/preferences.d/jokergermany-ppa >/dev/null
 else
-	echo "OBS-Repo $OBS nicht erreichbar (curl Exit $?) - nur PPA wird genutzt."
+	obsrc=$?
+	echo "OBS-Repo $OBS $(L 'nicht erreichbar' 'not reachable') (curl exit $obsrc) - $(L 'nur PPA wird genutzt.' 'using the PPA only.')"
 fi
 pakete="$pakete rustdesk"
 
 #Fritz!Box
-read -p "Soll das Programm Roger Router (ehemals ffgtk) für die Fritz!Box installiert werden? Dann drücke j!"
+read -p "$(L 'Soll das Programm Roger Router (ehemals ffgtk) für die Fritz!Box installiert werden? Dann drücke j!' 'Do you want to install Roger Router (formerly ffgtk) for the Fritz!Box? Then press y!')"
 echo    # (optional) move to a new line
-if [[ $REPLY =~ ^[Jj]$ ]]
+if [[ $REPLY =~ ^[JjYy]$ ]]
 then
 sudo flatpak -y install flathub org.tabos.roger  
 fi
 
 #Laptop Akkulaufzeit
-read -p "Ist dies ein Laptop? Soll die Akkulaufzeit erhöht werden? Dann drücke j!"
+read -p "$(L 'Ist dies ein Laptop? Soll die Akkulaufzeit erhöht werden? Dann drücke j!' 'Is this a laptop? Do you want to improve the battery life? Then press y!')"
 echo    # (optional) move to a new line
-if [[ $REPLY =~ ^[Jj]$ ]]
+if [[ $REPLY =~ ^[JjYy]$ ]]
 then
 	# TLP kollidiert mit power-profiles-daemon (Mint-Standard); vorher entfernen,
 	# sonst bricht nala die gesamte Paketliste ab. Ohne Laptop bleibt power-profiles-daemon.
@@ -489,7 +476,7 @@ fi
 #pluma löschen, da ersatz ist konsole und kate
 #read -p "Soll pluma gelöscht werden? Dann drücke j!"
 #echo    # (optional) move to a new line
-#if [[ $REPLY =~ ^[Jj]$ ]]
+#if [[ $REPLY =~ ^[JjYy]$ ]]
 #then
 #	remove=`echo "$remove pluma*"`
 #fi
