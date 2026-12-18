@@ -495,7 +495,7 @@ fi
 #fi
 
 paketerec="digikam exiv2 imagemagick hw-probe arctica-greeter-guest-session"
-pakete=`echo "$pakete synaptic krita krita-l10n ubuntu-restricted-extras mint-meta-codecs pidgin nfs-common language-pack-kde-de libdvd-pkg smartmontools unoconv mediathekview python3-axolotl python3-gnupg language-pack-de fonts-symbola vlc libxvidcore4 libfaac0t64 gnupg2 lutris dayon kate konsole element-desktop qpwgraph kasts meld pavucontrol"`
+pakete=`echo "$pakete synaptic krita krita-l10n ubuntu-restricted-extras pidgin nfs-common language-pack-kde-de libdvd-pkg smartmontools unoconv mediathekview python3-axolotl python3-gnupg language-pack-de fonts-symbola vlc libxvidcore4 libfaac0t64 gnupg2 lutris dayon kate konsole element-desktop qpwgraph kasts meld pavucontrol"`
 remove=`echo "$remove casper"`
 
 #sudo snap remove firefox
@@ -531,6 +531,9 @@ echo "ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select t
 sudo nala install -y --no-install-recommends $paketerec
 echo $pakete > pakete.log
 sudo nala install -y $pakete
+# mint-meta-codecs separat mit apt-get: es zieht libavcodec-extra, das libavcodec62
+# ersetzt. apt-get loest diesen Tausch auf, nala bricht daran die ganze Liste ab.
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y mint-meta-codecs
 # RustDesk-Dienst nicht dauerhaft laufen lassen, nur bei bewusstem Start.
 # mask statt disable: das Paket aktiviert den Dienst bei Updates sonst wieder.
 if [ -e /usr/lib/systemd/system/rustdesk.service ]
