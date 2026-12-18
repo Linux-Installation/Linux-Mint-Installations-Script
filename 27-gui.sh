@@ -302,6 +302,20 @@ if [ "$1" = "--root-phase" ]; then
 	# mint-meta-codecs separat mit apt-get: es zieht libavcodec-extra, das libavcodec62
 	# ersetzt. apt-get loest diesen Tausch auf, nala bricht daran die ganze Liste ab.
 	env DEBIAN_FRONTEND=noninteractive apt-get install -y mint-meta-codecs
+	# ttf-mscorefonts-installer zieht ueber update-notifier-common/update-manager-core
+	# Ubuntu Pro und Ubuntus Release-Upgrader mit. Auf Mint stilllegen (Schriften bleiben).
+	for unit in ua-timer.timer ubuntu-advantage.service ua-reboot-cmds.service
+	do
+		if [ -e /usr/lib/systemd/system/$unit ]
+		then
+			systemctl disable --now $unit 2>/dev/null
+			systemctl mask $unit
+		fi
+	done
+	if [ -f /etc/update-manager/release-upgrades ]
+	then
+		sed -i 's/^Prompt=.*/Prompt=never/' /etc/update-manager/release-upgrades
+	fi
 	# RustDesk-Dienst nicht dauerhaft laufen lassen, nur bei bewusstem Start.
 	# mask statt disable: das Paket aktiviert den Dienst bei Updates sonst wieder.
 	if [ -e /usr/lib/systemd/system/rustdesk.service ]
