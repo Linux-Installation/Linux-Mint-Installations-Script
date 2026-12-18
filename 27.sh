@@ -153,6 +153,8 @@ then
 for i in $(ls /home); do
 if [ $i != "lost+found" ]		
 then
+	# Ueberschreib-Antworten gelten nur fuer diesen Benutzer
+	overwriteNemo=false; overwriteGajim=false; overwriteChrome=false; overwriteVivaldi=false
     #dayon
     sudo mkdir -p /home/$i/.dayon
 	sudo cp -rf $config/.dayon /home/$i
@@ -194,7 +196,7 @@ then
 		    sudo rm -f $file
 		fi
 	fi
-	if [ ! -d $dir ] || [ "$overwriteNemo" == true ]
+	if [ ! -f $file ] || [ "$overwriteNemo" == true ]
 	then
 		#echo $dir
 		sudo mkdir -p /home/$i/.config/nemo/
@@ -258,11 +260,11 @@ then
 		then
 			echo "$(L 'kopiere Vivaldi nicht' 'not copying Vivaldi')"
 		else
-		    overwriteChrome=true
+		    overwriteVivaldi=true
 		    sudo rm -rf /home/$i/.config/vivaldi
 		fi
 	fi
-	if [ ! -d $dir ] || [ "$overwriteChrome" == true ]
+	if [ ! -d $dir ] || [ "$overwriteVivaldi" == true ]
 	then
 		#echo $dir
 		sudo mkdir -p /home/$i/.config
