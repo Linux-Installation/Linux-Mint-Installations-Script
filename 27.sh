@@ -87,7 +87,9 @@ else
 	echo "$SRC $(L 'nicht gefunden - Mirrors werden nicht eingetragen.' 'not found - mirrors are not added.')"
 fi
 sudo apt-get update
-sudo apt -y install nala
+# -o Dpkg::Use-Pty=0: dpkg ohne Pseudo-Terminal, sonst landen ~20 Fortschrittszeilen
+# ("Reading database ... x%") pro Aufruf im Log
+sudo apt -y -o Dpkg::Use-Pty=0 install nala
 #sudo nala fetch
 sudo nala full-upgrade -y
 
@@ -465,7 +467,7 @@ if [[ $REPLY =~ ^[JjYy]$ ]]
 then
 	# TLP kollidiert mit power-profiles-daemon (Mint-Standard); vorher entfernen,
 	# sonst bricht nala die gesamte Paketliste ab. Ohne Laptop bleibt power-profiles-daemon.
-	sudo apt-get purge -y power-profiles-daemon
+	sudo apt-get -o Dpkg::Use-Pty=0 purge -y power-profiles-daemon
 	pakete=`echo "$pakete tlp tlp-rdw smartmontools ethtool"`
 	service=`echo "$service tlp.service"`
 	sudo flatpak -y install flathub com.github.d4nj1.tlpui
@@ -522,7 +524,7 @@ echo $pakete > pakete.log
 sudo nala install -y $pakete
 # mint-meta-codecs separat mit apt-get: es zieht libavcodec-extra, das libavcodec62
 # ersetzt. apt-get loest diesen Tausch auf, nala bricht daran die ganze Liste ab.
-sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y mint-meta-codecs
+sudo env DEBIAN_FRONTEND=noninteractive apt-get -o Dpkg::Use-Pty=0 install -y mint-meta-codecs
 # ttf-mscorefonts-installer zieht ueber update-notifier-common/update-manager-core
 # Ubuntu Pro und Ubuntus Release-Upgrader mit. Auf Mint stilllegen (Schriften bleiben).
 for unit in ua-timer.timer ubuntu-advantage.service ua-reboot-cmds.service

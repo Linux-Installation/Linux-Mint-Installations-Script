@@ -72,7 +72,9 @@ if [ "$1" = "--root-phase" ]; then
 	config="$CONFIG"
 
 	pakete=""
-	paketerec="digikam exiv2 imagemagick hw-probe arctica-greeter-guest-session"
+	paketerec="digikam exiv2 imagemagick arctica-greeter-guest-session"
+	# hw-probe nur fuer die (optionale) Hardware-Probe; wird danach wieder entfernt
+	[ "$opt_hwprobe" = 1 ] && paketerec="$paketerec hw-probe"
 	remove=""
 	service=""
 	rep=""
@@ -97,7 +99,9 @@ if [ "$1" = "--root-phase" ]; then
 
 	step "# $(L 'Aktualisiere Paketlisten und installiere nala ...' 'Updating package lists and installing nala ...')"
 	apt-get update
-	apt-get -y install nala
+	# -o Dpkg::Use-Pty=0: dpkg ohne Pseudo-Terminal, sonst landen ~20 Fortschrittszeilen
+	# ("Reading database ... x%") pro Aufruf im Log
+	apt-get -y -o Dpkg::Use-Pty=0 install nala
 	nala full-upgrade -y
 
 	# --- KDE Connect --------------------------------------------------------
@@ -283,7 +287,7 @@ if [ "$1" = "--root-phase" ]; then
 		step "# $(L 'Installiere TLP / TLPUI ...' 'Installing TLP / TLPUI ...')"
 		# TLP kollidiert mit power-profiles-daemon (Mint-Standard); vorher entfernen,
 		# sonst bricht nala die gesamte Paketliste ab. Ohne Laptop bleibt power-profiles-daemon.
-		apt-get purge -y power-profiles-daemon
+		apt-get -o Dpkg::Use-Pty=0 purge -y power-profiles-daemon
 		pakete="$pakete tlp tlp-rdw smartmontools ethtool"
 		service="$service tlp.service"
 		flatpak -y install flathub com.github.d4nj1.tlpui
@@ -320,7 +324,7 @@ if [ "$1" = "--root-phase" ]; then
 	nala install -y $pakete
 	# mint-meta-codecs separat mit apt-get: es zieht libavcodec-extra, das libavcodec62
 	# ersetzt. apt-get loest diesen Tausch auf, nala bricht daran die ganze Liste ab.
-	env DEBIAN_FRONTEND=noninteractive apt-get install -y mint-meta-codecs
+	env DEBIAN_FRONTEND=noninteractive apt-get -o Dpkg::Use-Pty=0 install -y mint-meta-codecs
 	# ttf-mscorefonts-installer zieht ueber update-notifier-common/update-manager-core
 	# Ubuntu Pro und Ubuntus Release-Upgrader mit. Auf Mint stilllegen (Schriften bleiben).
 	for unit in ua-timer.timer ubuntu-advantage.service ua-reboot-cmds.service
@@ -428,8 +432,8 @@ EOF
 	if [ "$opt_hwprobe" = 1 ]; then
 		step "# $(L 'Fuehre anonyme Hardware-Probe durch ...' 'Running the anonymous hardware probe ...')"
 		hw-probe -all -upload
+		nala purge -y hw-probe
 	fi
-	nala purge -y hw-probe
 
 	step "# $(L 'Root-Phase abgeschlossen.' 'Root phase finished.')"
 	exit 0
