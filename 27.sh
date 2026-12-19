@@ -522,6 +522,14 @@ echo "ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select t
 sudo nala install -y --no-install-recommends $paketerec
 echo $pakete > pakete.log
 sudo nala install -y $pakete
+# nala laesst bereits installierte Pakete auf "automatisch installiert" stehen, auch wenn
+# sie ausdruecklich angefordert werden (apt markiert sie dann als manuell). Sonst entfernt
+# z. B. "nala purge hw-probe" am Ende smartmontools gleich mit.
+if [ -n "$paketerec$pakete" ]
+then
+	auto=$(apt-mark showauto $paketerec $pakete)
+	[ -n "$auto" ] && sudo apt-mark manual $auto
+fi
 # mint-meta-codecs separat mit apt-get: es zieht libavcodec-extra, das libavcodec62
 # ersetzt. apt-get loest diesen Tausch auf, nala bricht daran die ganze Liste ab.
 sudo env DEBIAN_FRONTEND=noninteractive apt-get -o Dpkg::Use-Pty=0 install -y mint-meta-codecs
