@@ -485,7 +485,7 @@ fi
 #	remove=`echo "$remove pluma*"`
 #fi
 
-paketerec="digikam exiv2 imagemagick hw-probe arctica-greeter-guest-session"
+paketerec="digikam exiv2 imagemagick hw-probe edid-decode arctica-greeter-guest-session"
 pakete=`echo "$pakete synaptic krita krita-l10n ubuntu-restricted-extras pidgin nfs-common language-pack-kde-de libdvd-pkg smartmontools unoconv mediathekview python3-axolotl python3-gnupg language-pack-de fonts-symbola vlc libxvidcore4 libfaac0t64 gnupg2 lutris dayon kate konsole element-desktop qpwgraph kasts meld pavucontrol"`
 remove=`echo "$remove casper"`
 
@@ -642,7 +642,7 @@ fi
 
 #Hardware probe
 sudo hw-probe -all -upload
-sudo nala purge -y hw-probe
+sudo nala purge -y hw-probe edid-decode
 
 #Aufräumen
 rm -rf $verzeichnis/Install-Skript

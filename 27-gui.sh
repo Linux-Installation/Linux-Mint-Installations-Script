@@ -74,7 +74,7 @@ if [ "$1" = "--root-phase" ]; then
 	pakete=""
 	paketerec="digikam exiv2 imagemagick arctica-greeter-guest-session"
 	# hw-probe nur fuer die (optionale) Hardware-Probe; wird danach wieder entfernt
-	[ "$opt_hwprobe" = 1 ] && paketerec="$paketerec hw-probe"
+	[ "$opt_hwprobe" = 1 ] && paketerec="$paketerec hw-probe edid-decode"
 	remove=""
 	service=""
 	rep=""
@@ -432,7 +432,7 @@ EOF
 	if [ "$opt_hwprobe" = 1 ]; then
 		step "# $(L 'Fuehre anonyme Hardware-Probe durch ...' 'Running the anonymous hardware probe ...')"
 		hw-probe -all -upload
-		nala purge -y hw-probe
+		nala purge -y hw-probe edid-decode
 	fi
 
 	step "# $(L 'Root-Phase abgeschlossen.' 'Root phase finished.')"
