@@ -461,8 +461,28 @@ sudo flatpak -y install flathub org.tabos.roger
 fi
 
 #Laptop Akkulaufzeit
-read -p "$(L 'Ist dies ein Laptop? Soll die Akkulaufzeit erhöht werden? Dann drücke j!' 'Is this a laptop? Do you want to improve the battery life? Then press y!')"
-echo    # (optional) move to a new line
+# Laptop erkennen: eingebauter Akku (scope != Device schliesst Maus-/Headset-Akkus
+# aus) oder ein tragbares Gehaeuse laut DMI. Ohne Laptop wird gar nicht erst gefragt.
+ist_laptop() {
+	local ps
+	for ps in /sys/class/power_supply/*; do
+		[ "$(cat "$ps/type" 2>/dev/null)" = Battery ] || continue
+		[ "$(cat "$ps/scope" 2>/dev/null)" = Device ] && continue
+		return 0
+	done
+	case "$(cat /sys/class/dmi/id/chassis_type 2>/dev/null)" in
+		8|9|10|11|14|30|31|32) return 0;;
+	esac
+	return 1
+}
+REPLY=n
+if ist_laptop
+then
+	read -p "$(L 'Laptop erkannt. Soll die Akkulaufzeit erhöht werden (TLP)? Dann drücke j!' 'Laptop detected. Do you want to improve the battery life (TLP)? Then press y!')"
+	echo    # (optional) move to a new line
+else
+	echo "$(L 'Kein Laptop erkannt, TLP wird nicht installiert.' 'No laptop detected, TLP will not be installed.')"
+fi
 if [[ $REPLY =~ ^[JjYy]$ ]]
 then
 	# TLP kollidiert mit power-profiles-daemon (Mint-Standard); vorher entfernen,

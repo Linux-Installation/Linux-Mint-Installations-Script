@@ -527,6 +527,29 @@ fi
 # --- Komponenten-Auswahl ----------------------------------------------------
 has() { case "|$1|" in *"|$2|"*) return 0;; *) return 1;; esac; }
 
+# Laptop erkennen: eingebauter Akku (scope != Device schliesst Maus-/Headset-Akkus
+# aus) oder ein tragbares Gehaeuse laut DMI (8 Portable, 9 Laptop, 10 Notebook,
+# 11 Hand Held, 14 Sub Notebook, 30 Tablet, 31 Convertible, 32 Detachable).
+ist_laptop() {
+	local ps
+	for ps in /sys/class/power_supply/*; do
+		[ "$(cat "$ps/type" 2>/dev/null)" = Battery ] || continue
+		[ "$(cat "$ps/scope" 2>/dev/null)" = Device ] && continue
+		return 0
+	done
+	case "$(cat /sys/class/dmi/id/chassis_type 2>/dev/null)" in
+		8|9|10|11|14|30|31|32) return 0;;
+	esac
+	return 1
+}
+if ist_laptop; then
+	LAPTOP_ERKANNT=1; LAPTOP_DEFAULT=TRUE
+	LAPTOP_HINWEIS="$(L '(Laptop erkannt)' '(laptop detected)')"
+else
+	LAPTOP_ERKANNT=0; LAPTOP_DEFAULT=FALSE
+	LAPTOP_HINWEIS="$(L '(kein Laptop erkannt)' '(no laptop detected)')"
+fi
+
 SEL=$(zenity --list --checklist \
 	--title="$(L 'Komponenten auswaehlen' 'Select components')" \
 	--width=640 --height=560 \
@@ -544,7 +567,7 @@ SEL=$(zenity --list --checklist \
 	FALSE gajim            "Gajim (XMPP)" \
 	FALSE gajim_autostart  "$(L 'Gajim fuer alle Nutzer automatisch starten' 'Start Gajim automatically for all users')" \
 	FALSE roger            "$(L 'Roger Router (Fritz!Box, ehem. ffgtk)' 'Roger Router (Fritz!Box, formerly ffgtk)')" \
-	FALSE laptop           "$(L 'Laptop: Akkulaufzeit erhoehen (TLP + TLPUI)' 'Laptop: improve battery life (TLP + TLPUI)')" \
+	$LAPTOP_DEFAULT laptop "$(L 'Laptop: Akkulaufzeit erhoehen (TLP + TLPUI)' 'Laptop: improve battery life (TLP + TLPUI)') $LAPTOP_HINWEIS" \
 	TRUE  hwprobe          "$(L 'Am Ende anonyme Hardware-Probe an linux-hardware.org senden' 'At the end, send an anonymous hardware probe to linux-hardware.org')")
 
 # Abbruch (Cancel) -> beenden
@@ -567,6 +590,14 @@ has "$SEL" gajim_autostart && opt_gajim_autostart=1
 has "$SEL" roger           && opt_roger=1
 has "$SEL" laptop          && opt_laptop=1
 has "$SEL" hwprobe         && opt_hwprobe=1
+
+# TLP ersetzt power-profiles-daemon; ohne erkannten Laptop lieber nachfragen.
+if [ "$opt_laptop" = 1 ] && [ "$LAPTOP_ERKANNT" = 0 ]; then
+	zenity --question --width=460 --title="$(L 'Kein Laptop erkannt' 'No laptop detected')" \
+		--ok-label="$(L 'Trotzdem installieren' 'Install anyway')" --cancel-label="$(L 'TLP weglassen' 'Skip TLP')" \
+		--text="$(L 'Du hast "Laptop: Akkulaufzeit erhoehen" gewaehlt, aber es wurde weder ein Akku noch ein Laptop-Gehaeuse erkannt.\n\nTLP ersetzt power-profiles-daemon und ist nur auf Laptops sinnvoll. Trotzdem installieren?' 'You selected "Laptop: improve battery life", but neither a battery nor a laptop chassis was detected.\n\nTLP replaces power-profiles-daemon and is only useful on laptops. Install anyway?')" \
+		|| opt_laptop=0
+fi
 
 # gajim_autostart nur sinnvoll mit gajim
 [ "$opt_gajim" = 1 ] || opt_gajim_autostart=0
@@ -698,6 +729,9 @@ user_phase() {
 #    stoppt die Installation auf Wunsch nach dem aktuellen Schritt
 # ---------------------------------------------------------------------------
 {
+	# Gewaehlte Optionen protokollieren, damit sich ein Lauf spaeter nachvollziehen laesst
+	echo "==> $(L 'Gewaehlte Optionen:' 'Selected options:') $(grep -E '^opt_' "$CHOICES" | tr '\n' ' ')"
+	echo "==> $(L 'Laptop erkannt:' 'Laptop detected:') $LAPTOP_ERKANNT ($(L 'Gehaeusetyp' 'chassis type') $(cat /sys/class/dmi/id/chassis_type 2>/dev/null || echo '?'))"
 	echo "==> $(L 'Warte auf Administrator-Passwort (pkexec) ...' 'Waiting for the administrator password (pkexec) ...')"
 	pkexec bash "$SELF" --root-phase "$CHOICES" 2>&1
 	rc=$?
