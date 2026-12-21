@@ -556,8 +556,8 @@ SEL=$(zenity --list --checklist \
 	--text="$(L 'Waehle aus, was installiert/konfiguriert werden soll:' 'Choose what should be installed/configured:')" \
 	--column="$(L 'Aktiv' 'Active')" --column="$(L 'Kennung' 'ID')" --column="$(L 'Beschreibung' 'Description')" \
 	--hide-column=2 --print-column=2 --separator="|" \
-	TRUE  writeconfigs     "$(L 'Standard-Konfigurationsdateien in die Home-Verzeichnisse schreiben' 'Write the default configuration files to the home folders')" \
-	FALSE kdeconnect       "$(L 'KDE Connect (Zugriff von/auf das Handy)' 'KDE Connect (access from/to your phone)')" \
+	FALSE  writeconfigs     "$(L 'Standard-Konfigurationsdateien in die Home-Verzeichnisse schreiben' 'Write the default configuration files to the home folders')" \
+	TRUE kdeconnect       "$(L 'KDE Connect (Zugriff von/auf das Handy)' 'KDE Connect (access from/to your phone)')" \
 	FALSE thunderbird      "$(L 'Thunderbird statt Evolution als Mail-Client verwenden' 'Use Thunderbird instead of Evolution as mail client')" \
 	FALSE nextcloud        "$(L 'Nextcloud Desktop Client (+ Nemo-Integration)' 'Nextcloud desktop client (+ Nemo integration)')" \
 	FALSE hplip            "$(L 'HP-Drucker: Fuellstand abfragen (hplip-gui)' 'HP printers: check ink/toner levels (hplip-gui)')" \
@@ -567,7 +567,7 @@ SEL=$(zenity --list --checklist \
 	FALSE gajim            "Gajim (XMPP)" \
 	FALSE gajim_autostart  "$(L 'Gajim fuer alle Nutzer automatisch starten' 'Start Gajim automatically for all users')" \
 	FALSE roger            "$(L 'Roger Router (Fritz!Box, ehem. ffgtk)' 'Roger Router (Fritz!Box, formerly ffgtk)')" \
-	FALSE regenschirm      "$(L 'Regenschirm (Wetter-App mit DWD-Daten, unsigniertes Flatpak-Repo)' 'Regenschirm (weather app using DWD data, unsigned Flatpak repo)')" \
+	TRUE regenschirm      "$(L 'Regenschirm (Wetter-App mit DWD-Daten, unsigniertes Flatpak-Repo)' 'Regenschirm (weather app using DWD data, unsigned Flatpak repo)')" \
 	$LAPTOP_DEFAULT laptop "$(L 'Laptop: Akkulaufzeit erhoehen (TLP + TLPUI)' 'Laptop: improve battery life (TLP + TLPUI)') $LAPTOP_HINWEIS" \
 	TRUE  hwprobe          "$(L 'Am Ende anonyme Hardware-Probe an linux-hardware.org senden' 'At the end, send an anonymous hardware probe to linux-hardware.org')")
 
