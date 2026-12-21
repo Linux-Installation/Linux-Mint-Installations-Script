@@ -460,6 +460,20 @@ then
 sudo flatpak -y install flathub org.tabos.roger  
 fi
 
+#Regenschirm (Wetter-App)
+read -p "$(L 'Soll die Wetter-App Regenschirm (DWD-Daten, unsigniertes Flatpak-Repo) installiert werden? Dann drücke j!' 'Do you want to install the weather app Regenschirm (DWD data, unsigned Flatpak repo)? Then press y!')"
+echo    # (optional) move to a new line
+if [[ $REPLY =~ ^[JjYy]$ ]]
+then
+	# Bewusst als Benutzer (--user): Das Repo ist nicht GPG-signiert. Systemweit
+	# installiert, liesse es sich ohne root nicht aktualisieren ("Can't pull from
+	# untrusted non-gpg verified remote").
+	flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+	flatpak remote-add --user --if-not-exists --no-gpg-verify regenschirm https://bartkrauler.github.io/Regenschirm/repo/
+	flatpak install --user -y regenschirm io.github.bartkrauler.Regenschirm \
+		|| echo "$(L 'WARNUNG: Regenschirm konnte nicht installiert werden.' 'WARNING: Regenschirm could not be installed.')"
+fi
+
 #Laptop Akkulaufzeit
 # Laptop erkennen: eingebauter Akku (scope != Device schliesst Maus-/Headset-Akkus
 # aus) oder ein tragbares Gehaeuse laut DMI. Ohne Laptop wird gar nicht erst gefragt.

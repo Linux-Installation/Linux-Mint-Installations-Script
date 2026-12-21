@@ -25,8 +25,11 @@ This is my post Installation script, which "automate" tasks which I do after ins
 
 ### Flatpak packages/repository
 New Flatpak Repository: [Flathub](https://flathub.org)
+
+(Optional) [Regenschirm](https://bartkrauler.github.io/Regenschirm/) (not GPG-signed, added for the current user only)
 #### Flatpak Packages
 - (Optional) [Roger Router](https://flathub.org/apps/details/org.tabos.roger)
+- (Optional) [Regenschirm](https://github.com/bartkrauler/Regenschirm) (weather app)
 - (Optional) [TLPUI](https://flathub.org/apps/com.github.d4nj1.tlpui)
 
 ### Additional installed Software

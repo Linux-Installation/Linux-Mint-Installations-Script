@@ -567,6 +567,7 @@ SEL=$(zenity --list --checklist \
 	FALSE gajim            "Gajim (XMPP)" \
 	FALSE gajim_autostart  "$(L 'Gajim fuer alle Nutzer automatisch starten' 'Start Gajim automatically for all users')" \
 	FALSE roger            "$(L 'Roger Router (Fritz!Box, ehem. ffgtk)' 'Roger Router (Fritz!Box, formerly ffgtk)')" \
+	FALSE regenschirm      "$(L 'Regenschirm (Wetter-App mit DWD-Daten, unsigniertes Flatpak-Repo)' 'Regenschirm (weather app using DWD data, unsigned Flatpak repo)')" \
 	$LAPTOP_DEFAULT laptop "$(L 'Laptop: Akkulaufzeit erhoehen (TLP + TLPUI)' 'Laptop: improve battery life (TLP + TLPUI)') $LAPTOP_HINWEIS" \
 	TRUE  hwprobe          "$(L 'Am Ende anonyme Hardware-Probe an linux-hardware.org senden' 'At the end, send an anonymous hardware probe to linux-hardware.org')")
 
@@ -575,7 +576,7 @@ SEL=$(zenity --list --checklist \
 
 opt_writeconfigs=0; opt_kdeconnect=0; opt_thunderbird=0; opt_nextcloud=0
 opt_hplip=0; opt_mangohud=0; opt_gaming=0; opt_vivaldi=0; opt_gajim=0
-opt_gajim_autostart=0; opt_roger=0; opt_laptop=0; opt_hwprobe=0
+opt_gajim_autostart=0; opt_roger=0; opt_regenschirm=0; opt_laptop=0; opt_hwprobe=0
 
 has "$SEL" writeconfigs    && opt_writeconfigs=1
 has "$SEL" kdeconnect      && opt_kdeconnect=1
@@ -588,6 +589,7 @@ has "$SEL" vivaldi         && opt_vivaldi=1
 has "$SEL" gajim           && opt_gajim=1
 has "$SEL" gajim_autostart && opt_gajim_autostart=1
 has "$SEL" roger           && opt_roger=1
+has "$SEL" regenschirm     && opt_regenschirm=1
 has "$SEL" laptop          && opt_laptop=1
 has "$SEL" hwprobe         && opt_hwprobe=1
 
@@ -672,7 +674,7 @@ LOG="$HOME/mint27-installation-$(date +%Y-%m-%d_%H-%M-%S).txt"
 	echo "UILANG=$UILANG"
 	for v in opt_writeconfigs opt_kdeconnect opt_thunderbird opt_nextcloud \
 		opt_hplip opt_mangohud opt_gaming opt_vivaldi opt_gajim \
-		opt_gajim_autostart opt_roger opt_laptop opt_hwprobe \
+		opt_gajim_autostart opt_roger opt_regenschirm opt_laptop opt_hwprobe \
 		opt_ow_firefox opt_ow_chrome opt_ow_vivaldi opt_ow_gajim \
 		opt_ow_nemo opt_ow_cinnamon opt_layout; do
 		echo "$v=${!v}"
@@ -715,6 +717,16 @@ user_phase() {
 
 	if grep -q "Linux Mint" /etc/issue; then
 		dconf load /com/linuxmint/updates/ < "$CONFIG/dconf/linuxmint-updates.conf"
+	fi
+	if [ "$opt_regenschirm" = 1 ]; then
+		step "# $(L 'Installiere Regenschirm ...' 'Installing Regenschirm ...')"
+		# Bewusst als Benutzer (--user): Das Repo ist nicht GPG-signiert. Systemweit
+		# installiert, liesse es sich ohne root nicht aktualisieren ("Can't pull from
+		# untrusted non-gpg verified remote").
+		flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+		flatpak remote-add --user --if-not-exists --no-gpg-verify regenschirm https://bartkrauler.github.io/Regenschirm/repo/
+		flatpak install --user -y regenschirm io.github.bartkrauler.Regenschirm \
+			|| echo "$(L 'WARNUNG: Regenschirm konnte nicht installiert werden.' 'WARNING: Regenschirm could not be installed.')"
 	fi
 	step "# $(L 'Benutzer-Einstellungen abgeschlossen.' 'User settings finished.')"
 }
