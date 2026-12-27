@@ -7,6 +7,11 @@ Despite the intended effects of this script can only be reached with Linux Mint,
 ## Why
 This is my post Installation script, which "automate" tasks which I do after installing Linux Mint.
 
+## Video
+The graphical version `27-gui.sh` on a fresh Linux Mint 27 (click to watch on YouTube):
+
+[![Video: 27-gui.sh on a fresh Linux Mint 27](https://img.youtube.com/vi/uV8tYkHhrtw/mqdefault.jpg)](https://youtu.be/uV8tYkHhrtw)
+
 ## Contents
 ### Configuration Files
 - [Dayon](https://github.com/RetGal/Dayon)
